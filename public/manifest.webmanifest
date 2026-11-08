@@ -1,0 +1,16 @@
+{
+  "name": "Freistoss-Profi",
+  "short_name": "Freistoss",
+  "description": "Fussball-Physikspiel: Wisch den Ball an Mauer und Torwart vorbei ins Tor.",
+  "lang": "de-CH",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#2f9e44",
+  "theme_color": "#2f9e44",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
