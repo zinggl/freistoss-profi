@@ -33,6 +33,17 @@ export function berechneSchuss({ wisch, punkte, kamera, ballPos, ballBildschirm,
     ziel = { x: treffer.x, y: clamp(0.15 + (laenge / bildschirmHoehe - 0.08) * 3.2, 0.15, 3.8), z: 0 };
   }
 
+  // Zielhilfe: Das Ziel wird ein Stück Richtung Tor gezogen – ganz knapp daneben wird so
+  // noch ein Tor, und zu hohe oder zu weite Striche werden etwas gutmütiger.
+  // (Wichtig: Die Ecken bleiben Ecken – wir ziehen nur ins Tor hinein, nicht in die Mitte.)
+  const hilfe = wert('zielHilfe');
+  const imTorX = clamp(ziel.x, -3.25, 3.25);
+  const imTorY = clamp(ziel.y, 0.25, 2.1);
+  ziel.x += (imTorX - ziel.x) * hilfe;
+  ziel.y += (imTorY - ziel.y) * Math.min(1, hilfe * 1.3); // zu hoch ist der häufigste Fehler
+  // … und ein wenig Richtung Tormitte, damit es nicht so heikel ist
+  ziel.x *= 1 - hilfe * 0.15;
+
   // Ein kleines bisschen Ungenauigkeit (je nach Stufe und Spieler)
   const streu = regeln.streuung * spieler.genauigkeit;
   ziel.x += (Math.random() * 2 - 1) * streu;

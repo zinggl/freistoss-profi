@@ -56,6 +56,14 @@
     "schritt": 0.05,
     "wert": 0.8
   },
+  "zielHilfe": {
+    "name": "Zielhilfe (0 = genau wie der Strich, 1 = fast immer aufs Tor)",
+    "typ": "zahl",
+    "min": 0,
+    "max": 1,
+    "schritt": 0.05,
+    "wert": 0.6
+  },
   "wartezeit": {
     "name": "Wartezeit bis Abflug (s)",
     "typ": "zahl",
@@ -70,7 +78,7 @@
     "min": 0,
     "max": 3,
     "schritt": 0.1,
-    "wert": 1
+    "wert": 0.7
   },
   "schwierigkeit": {
     "gruppe": "Schwierigkeit",
