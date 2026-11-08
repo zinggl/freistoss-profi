@@ -83,6 +83,7 @@ export class SpielSzene extends Phaser.Scene {
     this.torwartGrafik.clear();
     this.schuetze.aufstellen(this.ort, aktuellerSpieler());
     this.wischen.leeren(this.strich);
+    this.strich.setDepth(4); // beim Wischen liegt der Strich zuoberst
     this.countdown.clear();
     this.weltNeuMalen();
     this.hudAktualisieren();
@@ -111,6 +112,7 @@ export class SpielSzene extends Phaser.Scene {
     const { height } = this.scale;
     const schuss = berechneSchuss({
       wisch: this.wisch,
+      punkte: this.wischen.punkte,
       kamera: this.kamera,
       ballPos: this.ball.pos,
       ballBildschirm: this.ball.aufBildschirm(this.kamera),
@@ -118,24 +120,28 @@ export class SpielSzene extends Phaser.Scene {
       wind: this.wind,
       bildschirmHoehe: height,
     });
-    this.ball.schiessen(schuss.v, schuss.seitwaerts);
+    this.ball.fuehren(schuss.bahn);
     this.kurvenSchuss = schuss.kurvenSchuss;
     this.mauer.springen();
     this.torwart?.schussErkannt(this.ball);
     this.zustand = 'fliegt';
     this.flugZeit = 0;
     this.countdown.clear();
-    // Strich verblasst
-    this.tweens.addCounter({
-      from: 0.9,
-      to: 0,
-      duration: 400,
-      onUpdate: (t) => this.wischen.zeichne(this.strich, wert('strichfarbe'), t.getValue()),
-    });
+    // Der Strich bleibt stehen, damit man sieht, wie der Ball ihm folgt –
+    // aber hinter dem Ball und etwas durchsichtig, sonst verdeckt er ihn.
+    this.strich.setDepth(2.95);
+    this.wischen.zeichne(this.strich, wert('strichfarbe'), 0.55);
   }
 
   vorbei() {
     this.zustand = 'vorbei';
+    // Jetzt verblasst der Strich
+    this.tweens.addCounter({
+      from: 0.55,
+      to: 0,
+      duration: 500,
+      onUpdate: (t) => this.wischen.zeichne(this.strich, wert('strichfarbe'), t.getValue()),
+    });
     // Nach einem Tor bleibt der Ball länger im Netz liegen
     this.time.delayedCall(this.torGezaehlt ? 2600 : 1000, () => {
       // kurz abblenden, dann neuer Ort

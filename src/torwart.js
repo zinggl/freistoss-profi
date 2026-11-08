@@ -3,7 +3,7 @@
 // und hechtet dann dorthin – aber nur so weit, wie er springen kann.
 import Phaser from 'phaser';
 import { wert } from './werkstatt/werte.js';
-import { BALL_RADIUS, SCHWERKRAFT } from './ball.js';
+import { BALL_RADIUS } from './ball.js';
 import { TOR } from './welt/tor.js';
 import { zeichneFigur } from './welt/figur.js';
 
@@ -27,18 +27,7 @@ export class Torwart {
   // Der Schuss ist unterwegs: Wohin fliegt der Ball? (Er rechnet kurz voraus.)
   schussErkannt(ball) {
     this.schussZeit = 0;
-    const p = { ...ball.pos };
-    const v = { ...ball.v };
-    const s = ball.seitwaerts;
-    for (let i = 0; i < 600 && p.z > LINIE_Z; i++) {
-      const dt = 0.005;
-      v.x += s.x * dt;
-      v.z += s.z * dt;
-      v.y -= SCHWERKRAFT * dt;
-      p.x += v.x * dt;
-      p.y = Math.max(BALL_RADIUS, p.y + v.y * dt);
-      p.z += v.z * dt;
-    }
+    const p = ball.vorhersage(LINIE_Z);
     // Nur hechten, wenn der Ball überhaupt aufs Tor kommt
     const aufsTor = Math.abs(p.x) < TOR.halbeBreite + 0.5 && p.y < TOR.hoehe + 0.5;
     const weit = Phaser.Math.Clamp(p.x - this.x, -this.regeln.reichweite, this.regeln.reichweite);

@@ -65,12 +65,12 @@
     "wert": 5
   },
   "kurve": {
-    "name": "Kurve vom Strich",
+    "name": "Kurve vom Strich (1 = genau wie der Strich)",
     "typ": "zahl",
     "min": 0,
     "max": 3,
     "schritt": 0.1,
-    "wert": 1.3
+    "wert": 1
   },
   "schwierigkeit": {
     "gruppe": "Schwierigkeit",

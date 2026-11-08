@@ -21,3 +21,4 @@ Nach jedem Test hier aufschreiben (oder diktieren): Was ist gut? Was nervt? Was 
 - 2026-11-08 · Stufe sprang zwischen leicht und schwer → jedes Gerät merkt sich seine Werkstatt-Werte jetzt auch ohne Speichern (vorher hat jedes Neuladen sie zurückgesetzt)
 - 2026-11-08 · Spieler wählen → Modul 5, 8 Spieler mit eigener Kraft, Kurve, Genauigkeit
 - 2026-11-08 · Perspektive hinter dem Spieler, realistisch im Ländertrikot → Modul 6 (Name + Nummer auf dem Rücken, Anlauf und Schuss)
+- 2026-11-08 · Ball soll wirklich dem blauen Strich folgen → Ball fliegt genau auf dem Strich (seitlich und in der Höhe), landet dort, wo der Strich endet; Kurve vom Strich auf 1 gestellt

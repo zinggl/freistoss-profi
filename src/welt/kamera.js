@@ -46,6 +46,17 @@ export class Kamera {
     return k.z < NAH ? null : this.aufBildschirm(k);
   }
 
+  // Richtung vom Kamera-Auge durch einen Bildschirmpunkt (ein «Sehstrahl»)
+  strahl(sx, sy) {
+    const a = (sx - this.cx) / this.f;
+    const b = -(sy - this.cy) / this.f;
+    return norm({
+      x: this.vor.x + this.rechts.x * a + this.oben.x * b,
+      y: this.vor.y + this.rechts.y * a + this.oben.y * b,
+      z: this.vor.z + this.rechts.z * a + this.oben.z * b,
+    });
+  }
+
   // Bildschirmpunkt → Punkt in der Welt auf der Ebene z = ebeneZ (z. B. Torlinie)
   trefferAufEbene(sx, sy, ebeneZ) {
     const a = (sx - this.cx) / this.f;

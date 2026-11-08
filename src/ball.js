@@ -20,6 +20,40 @@ export class Ball {
     this.gehalten = false; // vom Torwart gehalten
     this.mauerTreffer = false;
     this.hindernisse = []; // Mauer, Torwart …
+    this.bahn = null;
+  }
+
+  // Der Ball fliegt genau einer Bahn nach (dem blauen Strich), bis er die Torlinie erreicht
+  // oder an Mauer oder Torwart prallt. Danach übernimmt wieder die normale Physik.
+  fuehren(bahn) {
+    this.bahn = bahn;
+    this.bahnZeit = 0;
+    this.seitwaerts = { x: 0, z: 0 };
+  }
+
+  // Wo kommt der Ball bei z = ebeneZ an? (Für den Torwart)
+  vorhersage(ebeneZ) {
+    if (this.bahn) {
+      let vorher = this.bahn.punkt(0);
+      for (let i = 1; i <= 400; i++) {
+        const p = this.bahn.punkt((i / 400) * this.bahn.dauer);
+        if (p.z <= ebeneZ) return p;
+        vorher = p;
+      }
+      return vorher;
+    }
+    const p = { ...this.pos };
+    const v = { ...this.v };
+    for (let i = 0; i < 1200 && p.z > ebeneZ; i++) {
+      const dt = 0.005;
+      v.x += this.seitwaerts.x * dt;
+      v.z += this.seitwaerts.z * dt;
+      v.y -= SCHWERKRAFT * dt;
+      p.x += v.x * dt;
+      p.y = Math.max(R, p.y + v.y * dt);
+      p.z += v.z * dt;
+    }
+    return p;
   }
 
   schiessen(geschwindigkeit, seitwaerts) {
@@ -52,6 +86,26 @@ export class Ball {
     const vorherZ = this.pos.z;
     const inDerLuft = this.pos.y > R + 0.001;
 
+    if (this.bahn) {
+      // Geführter Flug entlang dem Strich
+      this.bahnZeit += dt;
+      if (this.bahnZeit < this.bahn.dauer) {
+        const neu = this.bahn.punkt(this.bahnZeit);
+        this.v = { x: (neu.x - this.pos.x) / dt, y: (neu.y - this.pos.y) / dt, z: (neu.z - this.pos.z) / dt };
+        this.pos = neu;
+      } else {
+        this.bahn = null; // ab hier fliegt er frei weiter (mit dem letzten Tempo)
+      }
+    }
+
+    // Freier Flug (wenn keine Bahn mehr): Schwerkraft, Wind/Effet, Boden
+    if (!this.bahn) this.freierSchritt(dt, inDerLuft);
+
+    // Mauer oder Torwart im Weg? (gleich unten)
+    this.nachDemSchritt(dt, vorherZ);
+  }
+
+  freierSchritt(dt, inDerLuft) {
     if (inDerLuft) {
       this.v.x += this.seitwaerts.x * dt;
       this.v.z += this.seitwaerts.z * dt;
@@ -73,8 +127,12 @@ export class Ball {
       this.v.z *= bremse;
     }
 
-    // Mauer oder Torwart im Weg?
+  }
+
+  nachDemSchritt(dt, vorherZ) {
+    // Mauer oder Torwart im Weg? Dann ist die Bahn vorbei, der Ball prallt ab.
     for (const h of this.hindernisse) h.pruefe(this);
+    if (this.bahn && (this.mauerTreffer || this.gehalten)) this.bahn = null;
 
     // Kommt der Ball über die Torlinie?
     if (vorherZ > 0 && this.pos.z <= 0) this.ueberTorlinie();
