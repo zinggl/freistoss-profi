@@ -1,0 +1,7 @@
+{
+  "Argentinien": { "trikot": "#ffffff", "streifen": "#6cace4", "hose": "#1b1b1b", "stutzen": "#ffffff", "schuhe": "#e8e8e8", "schrift": "#1b1b1b" },
+  "Portugal": { "trikot": "#c8102e", "streifen": null, "hose": "#c8102e", "stutzen": "#c8102e", "schuhe": "#1b1b1b", "schrift": "#f2c94c" },
+  "Brasilien": { "trikot": "#ffdc02", "streifen": null, "hose": "#1a4ea1", "stutzen": "#ffffff", "schuhe": "#1b1b1b", "schrift": "#0a7a3d" },
+  "Frankreich": { "trikot": "#1a2a5e", "streifen": null, "hose": "#ffffff", "stutzen": "#d6182b", "schuhe": "#f0f0f0", "schrift": "#ffffff" },
+  "Spanien": { "trikot": "#c60b1e", "streifen": null, "hose": "#1a2a5e", "stutzen": "#1a2a5e", "schuhe": "#f2c94c", "schrift": "#f2c94c" }
+}

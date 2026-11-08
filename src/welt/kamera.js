@@ -6,11 +6,11 @@
 //   y = Höhe über dem Rasen
 //   z = Abstand von der Torlinie (das Tor steht bei z = 0, das Feld liegt bei z > 0)
 
-const ABSTAND = 3.5; // so weit steht die Kamera hinter dem Ball (m)
-const HOEHE = 1.4; // Augenhöhe (m)
+const ABSTAND = 6.6; // so weit steht die Kamera hinter dem Ball (m) – hinter dem Schützen
+const HOEHE = 2.6; // Kamerahöhe (m) – etwas über dem Kopf vom Schützen
 const ZIEL_Y = 1.0; // die Kamera schaut auf diese Höhe in der Tormitte
 const BRENNWEITE = 1.2; // grösser = mehr Zoom
-const MITTE_Y = 0.38; // wo auf dem Bildschirm (von oben) das Tor erscheint
+const MITTE_Y = 0.34; // wo auf dem Bildschirm (von oben) das Tor erscheint
 const NAH = 0.25; // was näher ist, wird abgeschnitten
 
 export class Kamera {

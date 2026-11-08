@@ -16,6 +16,7 @@ import { bewerteTor } from '../punkte.js';
 import { Mauer } from '../mauer.js';
 import { Torwart } from '../torwart.js';
 import { aktuellerSpieler } from '../spieler.js';
+import { Schuetze } from '../schuetze.js';
 
 const SCHRIFT = 'system-ui, -apple-system, sans-serif';
 
@@ -39,6 +40,7 @@ export class SpielSzene extends Phaser.Scene {
     this.pfosten = this.add.graphics().setDepth(2);
     this.torwartGrafik = this.add.graphics().setDepth(3);
     this.mauerGrafik = this.add.graphics().setDepth(3);
+    this.schuetze = new Schuetze(this); // dein Spieler im Ländertrikot
     this.strich = this.add.graphics().setDepth(4);
     this.countdown = this.add.graphics().setDepth(4);
 
@@ -49,6 +51,7 @@ export class SpielSzene extends Phaser.Scene {
     const aufhoeren = beiAenderung((schluessel) => {
       if (schluessel === 'rasenfarbe') this.weltNeuMalen();
       if (schluessel === 'schwierigkeit' || schluessel === 'spieler') this.hudAktualisieren();
+      if (schluessel === 'spieler' && this.zustand === 'bereit') this.schuetze.spielerSetzen(aktuellerSpieler());
     });
     this.scale.on('resize', this.groesseGeaendert, this);
     this.events.once('shutdown', () => {
@@ -78,6 +81,7 @@ export class SpielSzene extends Phaser.Scene {
     this.torwart = this.regeln.torwart ? new Torwart(this.ort, this.regeln.torwart) : null;
     this.ball.hindernisse = [this.mauer, this.torwart].filter(Boolean);
     this.torwartGrafik.clear();
+    this.schuetze.aufstellen(this.ort, aktuellerSpieler());
     this.wischen.leeren(this.strich);
     this.countdown.clear();
     this.weltNeuMalen();
@@ -198,12 +202,18 @@ export class SpielSzene extends Phaser.Scene {
     const dt = Math.min(delta / 1000, 0.05);
 
     this.mauer.update(dt);
+    this.schuetze.update(dt);
     this.torwart?.update(dt);
 
     if (this.zustand === 'wartet') {
       this.warteRest -= dt;
       this.countdownZeichnen();
-      if (this.warteRest <= 0) this.abschiessen();
+      if (this.warteRest <= 0) {
+        // Anlauf! Der Ball fliegt, wenn der Fuss ihn trifft.
+        this.zustand = 'anlauf';
+        this.countdown.clear();
+        this.schuetze.anlaufen(() => this.abschiessen());
+      }
     } else if (this.zustand === 'fliegt') {
       this.ball.update(dt);
       this.flugZeit += dt;
@@ -228,6 +238,8 @@ export class SpielSzene extends Phaser.Scene {
     const ballTiefe = this.kamera.inKamera(this.ball.pos).z;
     this.ballGrafik.setDepth(this.ball.pos.z > 0 ? ebene(ballTiefe) : 1);
 
+    this.schuetze.setDepth(ebene(this.schuetze.tiefe(this.kamera)));
+    this.schuetze.zeichne(this.kamera);
     this.mauer.zeichne(this.mauerGrafik, this.kamera);
     this.torwart?.zeichne(this.torwartGrafik, this.kamera);
     this.ball.zeichne(this.ballGrafik, this.kamera, wert('ballfarbe'));

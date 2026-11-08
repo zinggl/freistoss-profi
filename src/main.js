@@ -4,7 +4,7 @@ import './stil.css';
 import { StartSzene } from './szenen/StartSzene.js';
 import { SpielSzene } from './szenen/SpielSzene.js';
 
-new Phaser.Game({
+const spiel = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'spiel',
   backgroundColor: '#1e6b2e',
@@ -21,3 +21,6 @@ new Phaser.Game({
   },
   scene: [StartSzene, SpielSzene],
 });
+
+// Nur zum Testen am Mac: das Spiel in der Konsole erreichbar machen
+if (import.meta.env.DEV) window.spiel = spiel;
