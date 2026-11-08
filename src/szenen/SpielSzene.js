@@ -4,8 +4,7 @@ import Phaser from 'phaser';
 import { wert, beiAenderung } from '../werkstatt/werte.js';
 import { werkstattWiederOeffnenFallsNoetig } from '../werkstatt/werkstatt.js';
 import { Kamera } from '../welt/kamera.js';
-import { zeichneStadion } from '../welt/stadion.js';
-import { zeichneNetz, zeichnePfosten } from '../welt/tor.js';
+import { holeWelt3d } from '../welt3d/welt3d.js';
 import { Ball } from '../ball.js';
 import { Wischen } from '../wischen.js';
 import { berechneSchuss } from '../schuss.js';
@@ -31,16 +30,11 @@ export class SpielSzene extends Phaser.Scene {
     this.ball = new Ball();
     this.wischen = new Wischen();
 
-    // Ebenen von hinten nach vorne
-    // Das Stadion ändert sich nur bei einem neuen Freistoss. Darum malen wir es einmal
-    // auf ein Bild (RenderTexture) – so bleibt das Spiel auf dem iPad flüssig.
-    this.weltPinsel = this.make.graphics({}, false);
-    this.welt = this.add.renderTexture(0, 0, this.scale.width, this.scale.height).setOrigin(0).setDepth(0);
-    this.ballGrafik = this.add.graphics().setDepth(1);
-    this.pfosten = this.add.graphics().setDepth(2);
-    this.torwartGrafik = this.add.graphics().setDepth(3);
-    this.mauerGrafik = this.add.graphics().setDepth(3);
-    this.schuetze = new Schuetze(this); // dein Spieler im Ländertrikot
+    // Die echte 3D-Welt liegt hinter dem (durchsichtigen) Phaser-Bild.
+    // Phaser zeigt nur noch Strich, Countdown, Punkte und Texte.
+    this.welt3d = holeWelt3d();
+    this.welt3d.zeigen(true);
+    this.schuetze = new Schuetze(); // dein Spieler im Ländertrikot
     this.strich = this.add.graphics().setDepth(4);
     this.countdown = this.add.graphics().setDepth(4);
 
@@ -49,12 +43,17 @@ export class SpielSzene extends Phaser.Scene {
 
     // Farbe vom Rasen geändert? Stadion neu malen.
     const aufhoeren = beiAenderung((schluessel) => {
-      if (schluessel === 'rasenfarbe') this.weltNeuMalen();
+      if (schluessel === 'rasenfarbe') this.welt3d.rasenfarbe(wert('rasenfarbe'));
       if (schluessel === 'schwierigkeit' || schluessel === 'spieler') this.hudAktualisieren();
-      if (schluessel === 'spieler' && this.zustand === 'bereit') this.schuetze.spielerSetzen(aktuellerSpieler());
+      if (schluessel === 'spieler' && this.zustand === 'bereit') {
+        this.schuetze.spielerSetzen(aktuellerSpieler());
+        this.welt3dAufstellen();
+      }
+      if (schluessel === 'mauerSpieler' || schluessel === 'mauerProStufe') this.welt3dAufstellen();
     });
     this.scale.on('resize', this.groesseGeaendert, this);
     this.events.once('shutdown', () => {
+      this.welt3d.zeigen(false);
       aufhoeren();
       this.scale.off('resize', this.groesseGeaendert, this);
     });
@@ -80,7 +79,6 @@ export class SpielSzene extends Phaser.Scene {
     this.mauer = new Mauer(this.ort, this.regeln.mauerSpieler);
     this.torwart = this.regeln.torwart ? new Torwart(this.ort, this.regeln.torwart) : null;
     this.ball.hindernisse = [this.mauer, this.torwart].filter(Boolean);
-    this.torwartGrafik.clear();
     this.schuetze.aufstellen(this.ort, aktuellerSpieler());
     this.wischen.leeren(this.strich);
     this.strich.setDepth(4); // beim Wischen liegt der Strich zuoberst
@@ -92,15 +90,12 @@ export class SpielSzene extends Phaser.Scene {
   weltNeuMalen() {
     const { width, height } = this.scale;
     this.kamera.ausrichten(this.ort, width, height);
-    zeichneStadion(this.weltPinsel, this.kamera, width, height, wert('rasenfarbe'));
-    zeichneNetz(this.weltPinsel, this.kamera);
-    if (this.welt.width !== width || this.welt.height !== height) this.welt.resize(width, height);
-    this.welt.clear();
-    this.welt.draw(this.weltPinsel);
-    this.welt.render();
-    this.weltPinsel.clear();
-    this.pfosten.clear();
-    zeichnePfosten(this.pfosten, this.kamera);
+    this.welt3d.kameraSync(this.kamera, width, height);
+    this.welt3dAufstellen();
+  }
+
+  welt3dAufstellen() {
+    this.welt3d.freistossAufbauen({ mauer: this.mauer, torwart: this.torwart, spieler: aktuellerSpieler() });
   }
 
   groesseGeaendert() {
@@ -130,17 +125,17 @@ export class SpielSzene extends Phaser.Scene {
     // Der Strich bleibt stehen, damit man sieht, wie der Ball ihm folgt –
     // aber hinter dem Ball und etwas durchsichtig, sonst verdeckt er ihn.
     this.strich.setDepth(2.95);
-    this.wischen.zeichne(this.strich, wert('strichfarbe'), 0.55);
+    this.wischen.zeichne(this.strich, wert('strichfarbe'), 0.7, true);
   }
 
   vorbei() {
     this.zustand = 'vorbei';
     // Jetzt verblasst der Strich
     this.tweens.addCounter({
-      from: 0.55,
+      from: 0.7,
       to: 0,
       duration: 500,
-      onUpdate: (t) => this.wischen.zeichne(this.strich, wert('strichfarbe'), t.getValue()),
+      onUpdate: (t) => this.wischen.zeichne(this.strich, wert('strichfarbe'), t.getValue(), true),
     });
     // Nach einem Tor bleibt der Ball länger im Netz liegen
     this.time.delayedCall(this.torGezaehlt ? 2600 : 1000, () => {
@@ -236,19 +231,9 @@ export class SpielSzene extends Phaser.Scene {
       this.ball.update(dt);
     }
 
-    // Wer ist vorne, wer hinten? Weiter weg = tiefere Ebene.
-    // Ist der Ball hinter der Torlinie, liegt er sogar hinter den Pfosten.
-    const ebene = (tiefe) => 3 + (200 - tiefe) / 1000;
-    this.mauerGrafik.setDepth(ebene(this.mauer.tiefe(this.kamera)));
-    if (this.torwart) this.torwartGrafik.setDepth(ebene(this.torwart.tiefe(this.kamera)));
-    const ballTiefe = this.kamera.inKamera(this.ball.pos).z;
-    this.ballGrafik.setDepth(this.ball.pos.z > 0 ? ebene(ballTiefe) : 1);
-
-    this.schuetze.setDepth(ebene(this.schuetze.tiefe(this.kamera)));
-    this.schuetze.zeichne(this.kamera);
-    this.mauer.zeichne(this.mauerGrafik, this.kamera);
-    this.torwart?.zeichne(this.torwartGrafik, this.kamera);
-    this.ball.zeichne(this.ballGrafik, this.kamera, wert('ballfarbe'));
+    // 3D-Welt: alles an seinen Platz und zeichnen (Vorne/Hinten macht die 3D-Grafik selbst)
+    this.welt3d.aktualisieren({ ball: this.ball, mauer: this.mauer, torwart: this.torwart, schuetze: this.schuetze });
+    this.welt3d.render();
   }
 
   torJubel() {
@@ -259,6 +244,7 @@ export class SpielSzene extends Phaser.Scene {
     });
     this.punkte += ergebnis.punkte;
     this.punkteText.setText(`⭐ ${this.punkte} ${this.punkte === 1 ? 'Punkt' : 'Punkte'}`);
+    this.welt3d.anzeigetafel(this.punkte, ergebnis.punkte >= 10 ? 'TRAUMTOR!' : 'TOOOR!');
     this.tweens.add({ targets: this.punkteText, scale: 1.4, duration: 150, yoyo: true });
 
     this.torText.setText(`⚽ ${ergebnis.text}\n+${ergebnis.punkte} ${ergebnis.punkte === 1 ? 'Punkt' : 'Punkte'}`);

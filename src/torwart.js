@@ -5,7 +5,6 @@ import Phaser from 'phaser';
 import { wert } from './werkstatt/werte.js';
 import { BALL_RADIUS } from './ball.js';
 import { TOR } from './welt/tor.js';
-import { zeichneFigur } from './welt/figur.js';
 
 const LINIE_Z = 0.45; // so weit vor der Torlinie steht er
 const KOERPER = 0.28; // «Dicke» vom Körper (Radius)
@@ -96,17 +95,10 @@ export class Torwart {
     ball.seitwaerts = { x: 0, z: 0 };
   }
 
-  zeichne(g, kamera) {
-    g.clear();
+  // Für die 3D-Welt: Füsse und Kopf (beim Hechten liegt er schräg in der Luft)
+  figur() {
     const { fuss, kopf } = this.koerper();
-    zeichneFigur(g, kamera, {
-      fuss: { x: fuss.x, y: fuss.y, z: LINIE_Z },
-      kopf: { x: kopf.x, y: kopf.y, z: LINIE_Z },
-      trikot: wert('torwartFarbe'),
-      hose: 0x222222,
-      armeHoch: true,
-      handschuhe: 0xf8f9fa,
-    });
+    return { fuss: { x: fuss.x, y: fuss.y, z: LINIE_Z }, kopf: { x: kopf.x, y: kopf.y, z: LINIE_Z } };
   }
 
   tiefe(kamera) {

@@ -7,7 +7,7 @@ import { SpielSzene } from './szenen/SpielSzene.js';
 const spiel = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'spiel',
-  backgroundColor: '#1e6b2e',
+  transparent: true, // die 3D-Welt liegt dahinter
   scale: {
     // EXPAND: Das Spiel füllt den ganzen Bildschirm, egal ob iPad oder iPhone
     mode: Phaser.Scale.EXPAND,

@@ -2,7 +2,6 @@
 // Beim Schuss springen sie hoch. Trifft der Ball einen Spieler, prallt er ab.
 import { wert } from './werkstatt/werte.js';
 import { BALL_RADIUS } from './ball.js';
-import { zeichneFigur } from './welt/figur.js';
 
 const ABSTAND = 9.15; // so weit muss die Mauer weg sein (Fussballregel)
 const SPIELER_BREITE = 0.5;
@@ -73,20 +72,16 @@ export class Mauer {
     }
   }
 
-  zeichne(g, kamera) {
-    g.clear();
-    const farbe = wert('mauerFarbe');
-    // von aussen nach innen zeichnen, damit nahe Spieler vorne sind
-    const sortiert = [...this.spieler].sort((a, b) => this.tiefe(kamera, b) - this.tiefe(kamera, a));
-    for (const s of sortiert) {
-      const x = this.mitte.x + this.u.x * s;
-      const z = this.mitte.z + this.u.z * s;
-      zeichneFigur(g, kamera, {
-        fuss: { x, y: this.sprung, z },
-        kopf: { x, y: this.sprung + GROESSE, z },
-        trikot: farbe,
-      });
-    }
+  // Für die 3D-Welt: wo steht Spieler s (Füsse und Kopf)?
+  figur(s) {
+    const x = this.mitte.x + this.u.x * s;
+    const z = this.mitte.z + this.u.z * s;
+    return { fuss: { x, y: this.sprung, z }, kopf: { x, y: this.sprung + GROESSE, z } };
+  }
+
+  // Die Mauer schaut zum Ball
+  blick() {
+    return { x: -this.n.x, y: 0, z: -this.n.z };
   }
 
   tiefe(kamera, s = 0) {

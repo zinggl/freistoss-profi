@@ -23,5 +23,5 @@ Nach jedem Test hier aufschreiben (oder diktieren): Was ist gut? Was nervt? Was 
 - 2026-11-08 · Perspektive hinter dem Spieler, realistisch im Ländertrikot → Modul 6 (Name + Nummer auf dem Rücken, Anlauf und Schuss)
 - 2026-11-08 · Ball soll wirklich dem blauen Strich folgen → Ball fliegt genau auf dem Strich (seitlich und in der Höhe), landet dort, wo der Strich endet; Kurve vom Strich auf 1 gestellt
 - 2026-11-08 · Steuerung doch nicht so feinfühlig, soll eher ins Tor fliegen → neuer Regler «Zielhilfe» (0.6): knapp daneben/drüber wird ein Tor, Ecken bleiben Ecken; Kurve 0.7
-- (offen) Realistisch wie auf einem echten Fussballplatz – Weg noch klären (2D verbessern oder echtes 3D)
 - 2026-11-08 · Flugbahn soll genauer dem Strich folgen → Ball folgt dem Strich 1:1 (0–5 px), Zielhilfe wirkt nur noch ganz am Ende
+- 2026-11-08 · Realistisch wie auf einem echten Fussballplatz → Modul 7: echtes 3D (Three.js)

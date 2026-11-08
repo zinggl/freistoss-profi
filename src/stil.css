@@ -16,6 +16,16 @@ body {
 #spiel {
   position: fixed;
   inset: 0;
+  z-index: 1; /* Phaser (durchsichtig) liegt über der 3D-Welt */
+}
+
+/* Die 3D-Welt (Three.js) ganz hinten */
+.welt3d {
+  position: fixed;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 0;
 }
 
 /* Hochformat: Bitte drehen */

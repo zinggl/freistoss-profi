@@ -1,0 +1,196 @@
+// Die 3D-Welt: Hier wird das Stadion mit echtem Licht und Schatten gezeichnet (Three.js).
+// Phaser liegt durchsichtig darüber und zeigt Strich, Punkte und Texte.
+//
+// Die Welt hat die gleichen Koordinaten wie die Spiel-Logik (in Metern):
+//   x = links/rechts, y = Höhe, z = Abstand von der Torlinie (Tor bei z = 0)
+import * as THREE from 'three';
+import { Sky } from 'three/addons/objects/Sky.js';
+import { baueRasen } from './platz.js';
+import { baueStadion } from './stadion3d.js';
+import { baueTor } from './tor3d.js';
+import { Ball3D } from './ball3d.js';
+import { Figur3D, gelenkeAusAchse } from './figur3d.js';
+import { wert } from '../werkstatt/werte.js';
+
+let welt = null;
+
+// Es gibt nur eine 3D-Welt – beim ersten Mal wird sie gebaut
+export function holeWelt3d() {
+  if (!welt) welt = new Welt3D();
+  return welt;
+}
+
+class Welt3D {
+  constructor() {
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.82;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.domElement.className = 'welt3d';
+    document.body.prepend(renderer.domElement);
+    this.renderer = renderer;
+
+    const szene = new THREE.Scene();
+    this.szene = szene;
+    this.kamera = new THREE.PerspectiveCamera(40, 1, 0.2, 900);
+
+    // Himmel mit Sonne
+    const himmel = new Sky();
+    himmel.scale.setScalar(4000);
+    const u = himmel.material.uniforms;
+    u.turbidity.value = 4;
+    u.rayleigh.value = 1.2;
+    u.mieCoefficient.value = 0.004;
+    u.mieDirectionalG.value = 0.8;
+    const sonne = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(52), THREE.MathUtils.degToRad(-140));
+    u.sunPosition.value.copy(sonne);
+    szene.add(himmel);
+
+    // Umgebungslicht aus dem Himmel (macht Farben und Glanz natürlich)
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const himmelSzene = new THREE.Scene();
+    himmelSzene.add(himmel.clone());
+    szene.environment = pmrem.fromScene(himmelSzene).texture;
+    szene.environmentIntensity = 0.35;
+
+    szene.fog = new THREE.Fog(0xcfe3f2, 180, 520);
+
+    // Sonne: wirft die Schatten
+    const licht = new THREE.DirectionalLight(0xfff1d6, 3.2);
+    licht.position.copy(sonne).multiplyScalar(80);
+    licht.castShadow = true;
+    licht.shadow.mapSize.set(2048, 2048);
+    const sc = licht.shadow.camera;
+    sc.left = -30;
+    sc.right = 30;
+    sc.top = 30;
+    sc.bottom = -30;
+    sc.near = 1;
+    sc.far = 260;
+    licht.shadow.bias = -0.0004;
+    licht.shadow.normalBias = 0.02;
+    szene.add(licht);
+    szene.add(licht.target);
+    this.licht = licht;
+    this.sonne = sonne;
+    szene.add(new THREE.HemisphereLight(0xcfe6ff, 0x2f5a22, 0.35));
+
+    // Platz, Stadion, Tor, Ball
+    this.rasen = baueRasen(szene, wert('rasenfarbe'));
+    this.stadion = baueStadion(szene);
+    baueTor(szene);
+    this.ball = new Ball3D(szene);
+
+    this.schuetze = new Figur3D(szene);
+    this.mauer = [];
+    this.torwart = null;
+
+    window.addEventListener('resize', () => this.groesse());
+    this.zeigen(false);
+  }
+
+  zeigen(an) {
+    this.renderer.domElement.style.display = an ? 'block' : 'none';
+    if (an) this.groesse();
+  }
+
+  groesse() {
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+
+  rasenfarbe(farbe) {
+    this.rasen.farbe(farbe);
+  }
+
+  anzeigetafel(punkte, text) {
+    this.stadion.anzeigetafel(punkte, text);
+  }
+
+  // Unsere Kamera-Rechnung (welt/kamera.js) auf die 3D-Kamera übertragen.
+  // Das Tor steht nicht in der Bildmitte, sondern weiter oben (cy) – dafür verschieben wir
+  // den Bildausschnitt (setViewOffset). So passen Strich und 3D-Bild genau zusammen.
+  kameraSync(k, breite, hoehe) {
+    const kam = this.kamera;
+    kam.position.set(k.pos.x, k.pos.y, k.pos.z);
+    kam.up.set(0, 1, 0);
+    kam.lookAt(k.pos.x + k.vor.x, k.pos.y + k.vor.y, k.pos.z + k.vor.z);
+    const vollHoehe = 2 * Math.max(k.cy, hoehe - k.cy);
+    const verschiebung = vollHoehe / 2 - k.cy;
+    kam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(vollHoehe / 2 / k.f));
+    kam.aspect = breite / vollHoehe;
+    kam.setViewOffset(breite, vollHoehe, 0, verschiebung, breite, hoehe);
+    kam.updateProjectionMatrix();
+
+    // Schatten dort, wo gespielt wird: zwischen Ball und Tor
+    const mitte = new THREE.Vector3(k.pos.x * 0.45, 0, k.pos.z * 0.45);
+    this.licht.target.position.copy(mitte);
+    this.licht.position.copy(mitte).addScaledVector(this.sonne, 80);
+    const weite = Math.max(22, Math.hypot(k.pos.x, k.pos.z) * 0.62);
+    const sc = this.licht.shadow.camera;
+    sc.left = -weite;
+    sc.right = weite;
+    sc.top = weite;
+    sc.bottom = -weite;
+    sc.updateProjectionMatrix();
+  }
+
+  // Neuer Freistoss: Mauer, Torwart und Schütze aufstellen
+  freistossAufbauen({ mauer, torwart, spieler }) {
+    // Mauer: so viele Figuren wie Spieler
+    while (this.mauer.length > mauer.spieler.length) this.mauer.pop().entfernen();
+    while (this.mauer.length < mauer.spieler.length) this.mauer.push(new Figur3D(this.szene));
+    this.mauer.forEach((f, i) => f.aussehen({ trikot: wert('mauerFarbe'), hose: '#ffffff', stutzen: wert('mauerFarbe'), nummer: [4, 5, 6, 8, 3, 2][i % 6], haut: ['#e0ac69', '#c68642', '#8d5524', '#f1c27d'][i % 4] }));
+
+    // Torwart
+    if (torwart && !this.torwart) this.torwart = new Figur3D(this.szene);
+    if (!torwart && this.torwart) {
+      this.torwart.entfernen();
+      this.torwart = null;
+    }
+    this.torwart?.aussehen({ trikot: wert('torwartFarbe'), hose: '#1b1b1b', stutzen: wert('torwartFarbe'), handschuhe: '#f8f9fa', nummer: 1 });
+
+    // Dein Spieler im Ländertrikot
+    const kit = spieler.trikot;
+    this.schuetze.aussehen({
+      trikot: kit.trikot,
+      streifen: kit.streifen,
+      hose: kit.hose,
+      stutzen: kit.stutzen,
+      schuhe: kit.schuhe,
+      schrift: kit.schrift,
+      name: spieler.rueckenName,
+      nummer: spieler.nummer,
+      haut: spieler.haut,
+      haare: spieler.haare,
+    });
+    this.ball.zuruecksetzen();
+  }
+
+  // Jedes Bild: alle bewegten Dinge an ihren Platz
+  aktualisieren({ ball, mauer, torwart, schuetze }) {
+    this.ball.setze(ball.pos, wert('ballfarbe'));
+    this.schuetze.setze(schuetze.gelenke());
+
+    mauer.spieler.forEach((s, i) => {
+      const f = this.mauer[i];
+      if (!f) return;
+      f.farbe(wert('mauerFarbe'));
+      const { fuss, kopf } = mauer.figur(s);
+      f.setze(gelenkeAusAchse(fuss, kopf, mauer.blick(), { haendeVorne: true }));
+    });
+
+    if (torwart && this.torwart) {
+      this.torwart.farbe(wert('torwartFarbe'));
+      const { fuss, kopf } = torwart.figur();
+      this.torwart.setze(gelenkeAusAchse(fuss, kopf, { x: 0, y: 0, z: 1 }, { armeHoch: true }));
+    }
+  }
+
+  render() {
+    this.renderer.render(this.szene, this.kamera);
+  }
+}

@@ -48,15 +48,17 @@ export class Wischen {
     return { ok: true, start, ende, laenge, dauer: Math.max(dauer, 0.05), biegung };
   }
 
-  zeichne(g, farbeText, alpha = 0.9) {
+  // duenn = während der Ball fliegt: schmaler Strich, damit man den Ball darauf sieht
+  zeichne(g, farbeText, alpha = 0.9, duenn = false) {
     g.clear();
     if (this.punkte.length < 2) return;
     const farbe = Phaser.Display.Color.HexStringToColor(farbeText).color;
     // weicher heller Rand, dann der farbige Strich
-    g.lineStyle(18, 0xffffff, alpha * 0.35);
+    g.lineStyle(duenn ? 7 : 18, 0xffffff, alpha * 0.35);
     g.strokePoints(this.punkte, false);
-    g.lineStyle(10, farbe, alpha);
+    g.lineStyle(duenn ? 3 : 10, farbe, alpha);
     g.strokePoints(this.punkte, false);
+    if (duenn) return;
     const letzter = this.punkte[this.punkte.length - 1];
     g.fillStyle(farbe, alpha);
     g.fillCircle(letzter.x, letzter.y, 9);
