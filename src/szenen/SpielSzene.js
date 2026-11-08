@@ -13,6 +13,8 @@ import { aktuelleRegeln } from '../schwierigkeit.js';
 import { langDrueckenFuerWerkstatt } from '../langDruecken.js';
 import { szeneMerken } from './szeneMerken.js';
 import { bewerteTor } from '../punkte.js';
+import { Mauer } from '../mauer.js';
+import { Torwart } from '../torwart.js';
 
 const SCHRIFT = 'system-ui, -apple-system, sans-serif';
 
@@ -34,6 +36,8 @@ export class SpielSzene extends Phaser.Scene {
     this.welt = this.add.renderTexture(0, 0, this.scale.width, this.scale.height).setOrigin(0).setDepth(0);
     this.ballGrafik = this.add.graphics().setDepth(1);
     this.pfosten = this.add.graphics().setDepth(2);
+    this.torwartGrafik = this.add.graphics().setDepth(3);
+    this.mauerGrafik = this.add.graphics().setDepth(3);
     this.strich = this.add.graphics().setDepth(4);
     this.countdown = this.add.graphics().setDepth(4);
 
@@ -67,6 +71,12 @@ export class SpielSzene extends Phaser.Scene {
     this.wind = this.regeln.wind * (0.5 + Math.random() * 0.5) * (Math.random() < 0.5 ? -1 : 1);
     this.zustand = 'bereit';
     this.torGezaehlt = false;
+    this.ereignisGemeldet = false;
+    // Mauer und (je nach Stufe) Torwart aufstellen
+    this.mauer = new Mauer(this.ort, this.regeln.mauerSpieler);
+    this.torwart = this.regeln.torwart ? new Torwart(this.ort, this.regeln.torwart) : null;
+    this.ball.hindernisse = [this.mauer, this.torwart].filter(Boolean);
+    this.torwartGrafik.clear();
     this.wischen.leeren(this.strich);
     this.countdown.clear();
     this.weltNeuMalen();
@@ -105,6 +115,8 @@ export class SpielSzene extends Phaser.Scene {
     });
     this.ball.schiessen(schuss.v, schuss.seitwaerts);
     this.kurvenSchuss = schuss.kurvenSchuss;
+    this.mauer.springen();
+    this.torwart?.schussErkannt(this.ball);
     this.zustand = 'fliegt';
     this.flugZeit = 0;
     this.countdown.clear();
@@ -184,6 +196,9 @@ export class SpielSzene extends Phaser.Scene {
   update(zeit, delta) {
     const dt = Math.min(delta / 1000, 0.05);
 
+    this.mauer.update(dt);
+    this.torwart?.update(dt);
+
     if (this.zustand === 'wartet') {
       this.warteRest -= dt;
       this.countdownZeichnen();
@@ -192,13 +207,28 @@ export class SpielSzene extends Phaser.Scene {
       this.ball.update(dt);
       this.flugZeit += dt;
       if (this.ball.imTor && !this.torGezaehlt) this.torJubel();
+      if (!this.ereignisGemeldet && this.ball.gehalten) {
+        this.ereignisGemeldet = true;
+        this.melden('Gehalten! 🧤 Der Torwart war schneller.');
+      } else if (!this.ereignisGemeldet && this.ball.mauerTreffer) {
+        this.ereignisGemeldet = true;
+        this.melden('In die Mauer! 🧱');
+      }
       if (this.ball.fertig || this.flugZeit > 6) this.vorbei();
     } else if (this.zustand === 'vorbei') {
       this.ball.update(dt);
     }
 
-    // Ist der Ball hinter der Torlinie, liegt er hinter den Pfosten
-    this.ballGrafik.setDepth(this.ball.pos.z > 0 ? 3 : 1);
+    // Wer ist vorne, wer hinten? Weiter weg = tiefere Ebene.
+    // Ist der Ball hinter der Torlinie, liegt er sogar hinter den Pfosten.
+    const ebene = (tiefe) => 3 + (200 - tiefe) / 1000;
+    this.mauerGrafik.setDepth(ebene(this.mauer.tiefe(this.kamera)));
+    if (this.torwart) this.torwartGrafik.setDepth(ebene(this.torwart.tiefe(this.kamera)));
+    const ballTiefe = this.kamera.inKamera(this.ball.pos).z;
+    this.ballGrafik.setDepth(this.ball.pos.z > 0 ? ebene(ballTiefe) : 1);
+
+    this.mauer.zeichne(this.mauerGrafik, this.kamera);
+    this.torwart?.zeichne(this.torwartGrafik, this.kamera);
     this.ball.zeichne(this.ballGrafik, this.kamera, wert('ballfarbe'));
   }
 

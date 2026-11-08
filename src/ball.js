@@ -17,6 +17,9 @@ export class Ball {
     this.imTor = false;
     this.torPunkt = null;
     this.gestoppt = false;
+    this.gehalten = false; // vom Torwart gehalten
+    this.mauerTreffer = false;
+    this.hindernisse = []; // Mauer, Torwart …
   }
 
   schiessen(geschwindigkeit, seitwaerts) {
@@ -69,6 +72,9 @@ export class Ball {
       this.v.x *= bremse;
       this.v.z *= bremse;
     }
+
+    // Mauer oder Torwart im Weg?
+    for (const h of this.hindernisse) h.pruefe(this);
 
     // Kommt der Ball über die Torlinie?
     if (vorherZ > 0 && this.pos.z <= 0) this.ueberTorlinie();

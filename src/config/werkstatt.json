@@ -148,5 +148,77 @@
     "max": 40,
     "schritt": 1,
     "wert": 30
+  },
+  "mauerSpieler": {
+    "gruppe": "Mauer",
+    "name": "Mauer-Spieler bei leicht",
+    "typ": "zahl",
+    "min": 0,
+    "max": 6,
+    "schritt": 1,
+    "wert": 2
+  },
+  "mauerProStufe": {
+    "name": "Mehr Mauer-Spieler pro Stufe",
+    "typ": "zahl",
+    "min": 0,
+    "max": 2,
+    "schritt": 1,
+    "wert": 1
+  },
+  "mauerSprung": {
+    "name": "Mauer-Sprung (m)",
+    "typ": "zahl",
+    "min": 0,
+    "max": 1,
+    "schritt": 0.05,
+    "wert": 0.2
+  },
+  "mauerFarbe": {
+    "name": "Trikot der Mauer",
+    "typ": "farbe",
+    "wert": "#1c3f94"
+  },
+  "torwartAb": {
+    "gruppe": "Torwart",
+    "name": "Torwart ab Stufe",
+    "typ": "auswahl",
+    "optionen": [
+      "leicht",
+      "mittel",
+      "schwer",
+      "profi",
+      "nie"
+    ],
+    "wert": "schwer"
+  },
+  "torwartReaktion": {
+    "name": "Torwart-Reaktion (s)",
+    "typ": "zahl",
+    "min": 0.05,
+    "max": 1,
+    "schritt": 0.05,
+    "wert": 0.35
+  },
+  "torwartReichweite": {
+    "name": "Torwart-Hechtsprung (m)",
+    "typ": "zahl",
+    "min": 0.5,
+    "max": 4,
+    "schritt": 0.1,
+    "wert": 1.9
+  },
+  "torwartTempo": {
+    "name": "Torwart-Tempo",
+    "typ": "zahl",
+    "min": 0.3,
+    "max": 2.5,
+    "schritt": 0.1,
+    "wert": 1
+  },
+  "torwartFarbe": {
+    "name": "Trikot vom Torwart",
+    "typ": "farbe",
+    "wert": "#fab005"
   }
 }

@@ -4,8 +4,8 @@ Nach jedem Test hier aufschreiben (oder diktieren): Was ist gut? Was nervt? Was 
 `/feedback` macht daraus Aufgaben und hakt Erledigtes ab.
 
 ## Offen
-- Torwart im Tor, in den schwierigeren Stufen → Modul 4
-- Mauer im Spiel → Modul 3
+
+
 
 ## Erledigt
 - 2026-11-08 · Ball fliegt etwas langsamer → Schusskraft 15 (Matteos Werkstatt-Wert), Regler geht jetzt bis 8 hinunter
@@ -16,3 +16,5 @@ Nach jedem Test hier aufschreiben (oder diktieren): Was ist gut? Was nervt? Was 
 - 2026-11-08 · Mehr verschiedene Schusspositionen → 17–38 m, fast von der Seitenlinie bis zur anderen, nie zweimal fast gleich
 - 2026-11-08 · Realistischer → zwei Ränge mit Zuschauern und Fan-Block, Dach, Logen, Mähmuster, Grasstruktur, Eckfahnen, Ball mit Licht und Schatten
 - 2026-11-08 · Punkte: 10 / 5 / 1 → siehe module/02-tor-punkte.md, Anzeige oben links
+- 2026-11-08 · Mauer im Spiel → Modul 3 (2–5 Spieler je nach Stufe, springen beim Schuss)
+- 2026-11-08 · Torwart in schwereren Stufen → Modul 4 (ab «schwer», hechtet, Parade = 0 Punkte)
