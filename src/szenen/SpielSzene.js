@@ -110,10 +110,10 @@ export class SpielSzene extends Phaser.Scene {
       punkte: this.wischen.punkte,
       kamera: this.kamera,
       ballPos: this.ball.pos,
-      ballBildschirm: this.ball.aufBildschirm(this.kamera),
       regeln: this.regeln,
       wind: this.wind,
       bildschirmHoehe: height,
+      mauer: this.mauer,
     });
     this.ball.fuehren(schuss.bahn);
     this.kurvenSchuss = schuss.kurvenSchuss;

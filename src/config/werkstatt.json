@@ -48,16 +48,8 @@
     "schritt": 1,
     "wert": 15
   },
-  "zielEmpfindlichkeit": {
-    "name": "Ziel-Empfindlichkeit",
-    "typ": "zahl",
-    "min": 0.3,
-    "max": 1.5,
-    "schritt": 0.05,
-    "wert": 0.8
-  },
   "zielHilfe": {
-    "name": "Zielhilfe (0 = genau wie der Strich, 1 = fast immer aufs Tor)",
+    "name": "Zielhilfe, wenn der Strich knapp neben dem Tor endet",
     "typ": "zahl",
     "min": 0,
     "max": 1,

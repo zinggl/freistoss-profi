@@ -1,8 +1,7 @@
 // Rechnet aus dem Wisch einen Schuss aus. Der Ball folgt GENAU dem blauen Strich!
 //
-//   Ziel:   Wo der Strich aufhört, dort geht der Ball über die Torlinie.
-//           (Ist der Strich zu kurz und hört vor dem Tor auf, verlängern wir ihn:
-//            Richtung vom Strich, Höhe je nach Länge.)
+//   Ziel:   Wo der Strich aufhört, dorthin fliegt der Ball – in die Mauer, auf den Rasen
+//           oder ins Tor.
 //   Bahn:   Für jeden Punkt vom Strich schauen wir, wo der Ball an dieser Stelle in der Luft
 //           sein muss, damit er von der Kamera aus genau auf dem Strich liegt.
 //           (Sehstrahl durch den Strich-Punkt ∩ Ebene quer zur Flugrichtung.)
@@ -16,37 +15,51 @@ import { aktuellerSpieler } from './spieler.js';
 
 const PROBEN = 60; // so fein wird die Grundbahn für den Vergleich mit dem Strich unterteilt
 
-export function berechneSchuss({ wisch, punkte, kamera, ballPos, ballBildschirm, regeln, wind, bildschirmHoehe }) {
+export function berechneSchuss({ wisch, punkte, kamera, ballPos, regeln, wind, bildschirmHoehe, mauer }) {
   const spieler = aktuellerSpieler();
-  const { start, ende, laenge, dauer } = wisch;
+  const { ende, laenge, dauer } = wisch;
 
-  // ---------- 1. Ziel auf der Torlinie ----------
-  let ziel = kamera.trefferAufEbene(ende.x, ende.y, 0);
-  const strichReichtBisZumTor = ziel && ziel.y > 0.05 && ziel.y < 8;
-  if (!strichReichtBisZumTor) {
-    // Strich zu kurz: verlängern bis auf Höhe vom Tor, Höhe aus der Länge
-    const torBild = kamera.projiziere({ x: 0, y: 1.2, z: 0 });
-    const t = Math.max((torBild.y - ballBildschirm.y) / (ende.y - start.y), 0);
-    const seitlich = ballBildschirm.x + (ende.x - start.x) * t - torBild.x;
-    const zielX = torBild.x + seitlich * wert('zielEmpfindlichkeit');
-    const treffer = kamera.trefferAufEbene(zielX, torBild.y, 0) ?? { x: 0 };
-    ziel = { x: treffer.x, y: clamp(0.15 + (laenge / bildschirmHoehe - 0.08) * 3.2, 0.15, 3.8), z: 0 };
+  // ---------- 1. Ziel: genau dort, wo der Strich endet ----------
+  // Wir schauen durch das Strich-Ende in die Welt hinein (Sehstrahl). Was trifft er zuerst?
+  //   Mauer → der Ball fliegt in die Mauer
+  //   Rasen (vor dem Tor) → der Ball landet dort
+  //   sonst → Punkt auf der Torlinie (im Tor, daneben oder drüber)
+  const c = kamera.pos;
+  const d = kamera.strahl(ende.x, ende.y);
+  let ziel = mauer?.strahlTreffer(c, d) ?? null;
+  let art = ziel ? 'mauer' : null;
+  if (!ziel) {
+    const aufLinie = kamera.trefferAufEbene(ende.x, ende.y, 0);
+    if (aufLinie && aufLinie.y >= BALL_RADIUS) {
+      ziel = aufLinie;
+      art = 'torlinie';
+    } else if (d.y < 0) {
+      const t = (BALL_RADIUS - c.y) / d.y;
+      ziel = { x: c.x + d.x * t, y: BALL_RADIUS, z: Math.max(0.3, c.z + d.z * t) };
+      art = 'rasen';
+    } else {
+      ziel = { x: 0, y: 1.2, z: 0 };
+      art = 'torlinie';
+    }
   }
 
   // Der Ball fliegt zuerst genau dem Strich nach – zum Ziel am Ende vom Strich.
   const strichZiel = { ...ziel };
 
-  // Zielhilfe: Das Ziel wird ein Stück Richtung Tor gezogen – ganz knapp daneben wird so
-  // noch ein Tor, und zu hohe oder zu weite Striche werden etwas gutmütiger.
-  // (Wichtig: Die Ecken bleiben Ecken – wir ziehen nur ins Tor hinein, nicht in die Mitte.)
-  // Diese Hilfe wirkt erst ganz am Schluss vom Flug, vorher folgt der Ball genau dem Strich.
-  const hilfe = wert('zielHilfe');
-  const imTorX = clamp(ziel.x, -3.25, 3.25);
-  const imTorY = clamp(ziel.y, 0.25, 2.1);
-  ziel.x += (imTorX - ziel.x) * hilfe;
-  ziel.y += (imTorY - ziel.y) * Math.min(1, hilfe * 1.3); // zu hoch ist der häufigste Fehler
-  // … und ein wenig Richtung Tormitte, damit es nicht so heikel ist
-  ziel.x *= 1 - hilfe * 0.15;
+  // Zielhilfe – nur wenn der Strich knapp neben oder über dem Tor endet:
+  // Das Ziel wird ein Stück ins Tor gezogen. (Ecken bleiben Ecken.)
+  // Sie wirkt erst ganz am Schluss vom Flug, vorher folgt der Ball genau dem Strich.
+  if (art === 'torlinie') {
+    const hilfe = wert('zielHilfe');
+    const imTorX = clamp(ziel.x, -3.25, 3.25);
+    const imTorY = clamp(ziel.y, 0.25, 2.1);
+    const knapp = Math.abs(ziel.x - imTorX) < 2 && ziel.y - imTorY < 1.2; // weit daneben bleibt daneben
+    if (knapp) {
+      ziel.x += (imTorX - ziel.x) * hilfe;
+      ziel.y += (imTorY - ziel.y) * Math.min(1, hilfe * 1.3);
+      ziel.x *= 1 - hilfe * 0.15; // … und etwas Richtung Mitte, sonst landet er am Pfosten
+    }
+  }
 
   // Ein kleines bisschen Ungenauigkeit (je nach Stufe und Spieler)
   const streu = regeln.streuung * spieler.genauigkeit;

@@ -72,6 +72,21 @@ export class Mauer {
     }
   }
 
+  // Trifft ein Sehstrahl (von c in Richtung d) die Mauer? Dann: Punkt vorne an der Mauer.
+  strahlTreffer(c, d) {
+    if (this.anzahl === 0) return null;
+    const nenner = d.x * this.n.x + d.z * this.n.z;
+    if (Math.abs(nenner) < 1e-6) return null;
+    const t = ((this.mitte.x - c.x) * this.n.x + (this.mitte.z - c.z) * this.n.z) / nenner;
+    if (t <= 0) return null;
+    const p = { x: c.x + d.x * t, y: c.y + d.y * t, z: c.z + d.z * t };
+    const quer = (p.x - this.mitte.x) * this.u.x + (p.z - this.mitte.z) * this.u.z;
+    const getroffen = this.spieler.some((s) => Math.abs(quer - s) < SPIELER_BREITE / 2 + 0.05);
+    if (!getroffen || p.y < 0 || p.y > GROESSE + 0.1) return null;
+    // ein Stück vor die Mauer (dort trifft der Ball auf)
+    return { x: p.x - this.n.x * 0.3, y: Math.max(BALL_RADIUS, p.y), z: p.z - this.n.z * 0.3 };
+  }
+
   // Für die 3D-Welt: wo steht Spieler s (Füsse und Kopf)?
   figur(s) {
     const x = this.mitte.x + this.u.x * s;
