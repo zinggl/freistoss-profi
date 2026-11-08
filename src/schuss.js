@@ -33,9 +33,13 @@ export function berechneSchuss({ wisch, punkte, kamera, ballPos, ballBildschirm,
     ziel = { x: treffer.x, y: clamp(0.15 + (laenge / bildschirmHoehe - 0.08) * 3.2, 0.15, 3.8), z: 0 };
   }
 
+  // Der Ball fliegt zuerst genau dem Strich nach – zum Ziel am Ende vom Strich.
+  const strichZiel = { ...ziel };
+
   // Zielhilfe: Das Ziel wird ein Stück Richtung Tor gezogen – ganz knapp daneben wird so
   // noch ein Tor, und zu hohe oder zu weite Striche werden etwas gutmütiger.
   // (Wichtig: Die Ecken bleiben Ecken – wir ziehen nur ins Tor hinein, nicht in die Mitte.)
+  // Diese Hilfe wirkt erst ganz am Schluss vom Flug, vorher folgt der Ball genau dem Strich.
   const hilfe = wert('zielHilfe');
   const imTorX = clamp(ziel.x, -3.25, 3.25);
   const imTorY = clamp(ziel.y, 0.25, 2.1);
@@ -48,6 +52,8 @@ export function berechneSchuss({ wisch, punkte, kamera, ballPos, ballBildschirm,
   const streu = regeln.streuung * spieler.genauigkeit;
   ziel.x += (Math.random() * 2 - 1) * streu;
   ziel.y = Math.max(0.12, ziel.y + (Math.random() * 2 - 1) * streu * 0.5);
+  const korrektur = { x: ziel.x - strichZiel.x, y: ziel.y - strichZiel.y };
+  ziel = strichZiel; // die Grundbahn geht genau zum Strich-Ende
 
   // ---------- 2. Grundbahn: gerade Linie vom Ball zum Ziel ----------
   const wischTempo = laenge / dauer / bildschirmHoehe;
@@ -114,9 +120,10 @@ export function berechneSchuss({ wisch, punkte, kamera, ballPos, ballBildschirm,
       const u = Math.min(1, t / flugzeit);
       const p = grund(u);
       const a = interpolieren(glatt, u);
+      const spaet = u * u * u; // Zielhilfe erst am Schluss
       return {
-        x: p.x + rechts.x * a.seite * staerke + 0.5 * wind * t * t, // Wind bläst seitlich
-        y: p.y + a.hoch,
+        x: p.x + rechts.x * a.seite * staerke + korrektur.x * spaet + 0.5 * wind * t * t, // Wind bläst seitlich
+        y: p.y + a.hoch + korrektur.y * spaet,
         z: p.z + rechts.z * a.seite * staerke,
       };
     },

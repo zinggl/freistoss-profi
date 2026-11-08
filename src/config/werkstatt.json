@@ -13,7 +13,7 @@
       "Maradona",
       "Lautaro Martínez"
     ],
-    "wert": "Maradona"
+    "wert": "Lamine Yamal"
   },
   "spielerUnterschied": {
     "name": "Wie stark sich die Spieler unterscheiden",
@@ -78,7 +78,7 @@
     "min": 0,
     "max": 3,
     "schritt": 0.1,
-    "wert": 0.7
+    "wert": 1
   },
   "schwierigkeit": {
     "gruppe": "Schwierigkeit",
@@ -90,7 +90,7 @@
       "schwer",
       "profi"
     ],
-    "wert": "schwer"
+    "wert": "mittel"
   },
   "tempoProStufe": {
     "name": "Mehr Tempo pro Stufe (%)",
