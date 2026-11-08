@@ -1,7 +1,98 @@
 {
   "rasenfarbe": {
+    "gruppe": "Aussehen",
     "name": "Rasenfarbe",
     "typ": "farbe",
-    "wert": "#2f9e44"
+    "wert": "#76bb40"
+  },
+  "ballfarbe": {
+    "name": "Ballfarbe",
+    "typ": "farbe",
+    "wert": "#ffffff"
+  },
+  "strichfarbe": {
+    "name": "Farbe vom Strich",
+    "typ": "farbe",
+    "wert": "#1c7ed6"
+  },
+  "schusskraft": {
+    "gruppe": "Schuss",
+    "name": "Schusskraft (m/s)",
+    "typ": "zahl",
+    "min": 12,
+    "max": 45,
+    "schritt": 1,
+    "wert": 26
+  },
+  "wartezeit": {
+    "name": "Wartezeit bis Abflug (s)",
+    "typ": "zahl",
+    "min": 0,
+    "max": 5,
+    "schritt": 0.5,
+    "wert": 2
+  },
+  "kurve": {
+    "name": "Kurve vom Strich",
+    "typ": "zahl",
+    "min": 0,
+    "max": 3,
+    "schritt": 0.1,
+    "wert": 1
+  },
+  "schwierigkeit": {
+    "gruppe": "Schwierigkeit",
+    "name": "Stufe",
+    "typ": "auswahl",
+    "optionen": ["leicht", "mittel", "schwer", "profi"],
+    "wert": "mittel"
+  },
+  "tempoProStufe": {
+    "name": "Mehr Tempo pro Stufe (%)",
+    "typ": "zahl",
+    "min": 0,
+    "max": 40,
+    "schritt": 1,
+    "wert": 12
+  },
+  "windProStufe": {
+    "name": "Mehr Wind pro Stufe",
+    "typ": "zahl",
+    "min": 0,
+    "max": 5,
+    "schritt": 0.1,
+    "wert": 1.2
+  },
+  "wischzeitLeicht": {
+    "name": "Wischzeit bei leicht (s)",
+    "typ": "zahl",
+    "min": 0.3,
+    "max": 3,
+    "schritt": 0.1,
+    "wert": 1.2
+  },
+  "wischzeitProStufe": {
+    "name": "Weniger Wischzeit pro Stufe (s)",
+    "typ": "zahl",
+    "min": 0,
+    "max": 0.5,
+    "schritt": 0.05,
+    "wert": 0.2
+  },
+  "streuungLeicht": {
+    "name": "Ungenauigkeit bei leicht (m)",
+    "typ": "zahl",
+    "min": 0,
+    "max": 2,
+    "schritt": 0.05,
+    "wert": 0.15
+  },
+  "streuungProStufe": {
+    "name": "Mehr Ungenauigkeit pro Stufe (m)",
+    "typ": "zahl",
+    "min": 0,
+    "max": 1,
+    "schritt": 0.05,
+    "wert": 0.2
   }
 }

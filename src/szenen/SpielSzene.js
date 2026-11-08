@@ -1,7 +1,19 @@
-// Platzhalter fürs Spielfeld. Hier kommt in Modul 1 der Ball dazu.
+// Das Spielfeld: Freistoss aus Spielersicht.
+// Ablauf: bereit → wischt → wartet (Countdown) → fliegt → vorbei → neuer Freistoss
 import Phaser from 'phaser';
-import { wert } from '../werkstatt/werte.js';
-import { zeichneRasen } from '../rasen.js';
+import { wert, beiAenderung } from '../werkstatt/werte.js';
+import { werkstattWiederOeffnenFallsNoetig } from '../werkstatt/werkstatt.js';
+import { Kamera } from '../welt/kamera.js';
+import { zeichneStadion } from '../welt/stadion.js';
+import { zeichneNetz, zeichnePfosten } from '../welt/tor.js';
+import { Ball } from '../ball.js';
+import { Wischen } from '../wischen.js';
+import { berechneSchuss } from '../schuss.js';
+import { aktuelleRegeln } from '../schwierigkeit.js';
+import { langDrueckenFuerWerkstatt } from '../langDruecken.js';
+import { szeneMerken } from './szeneMerken.js';
+
+const SCHRIFT = 'system-ui, -apple-system, sans-serif';
 
 export class SpielSzene extends Phaser.Scene {
   constructor() {
@@ -9,25 +21,263 @@ export class SpielSzene extends Phaser.Scene {
   }
 
   create() {
+    szeneMerken('Spiel');
+    this.kamera = new Kamera();
+    this.ball = new Ball();
+    this.wischen = new Wischen();
+
+    // Ebenen von hinten nach vorne
+    this.welt = this.add.graphics().setDepth(0); // Himmel, Tribüne, Rasen, Netz
+    this.ballGrafik = this.add.graphics().setDepth(1);
+    this.pfosten = this.add.graphics().setDepth(2);
+    this.strich = this.add.graphics().setDepth(4);
+    this.countdown = this.add.graphics().setDepth(4);
+
+    this.hudBauen();
+    this.eingabeEinrichten();
+
+    // Farbe vom Rasen geändert? Stadion neu malen.
+    const aufhoeren = beiAenderung((schluessel) => {
+      if (schluessel === 'rasenfarbe') this.weltNeuMalen();
+      if (schluessel === 'schwierigkeit') this.hudAktualisieren();
+    });
+    this.scale.on('resize', this.groesseGeaendert, this);
+    this.events.once('shutdown', () => {
+      aufhoeren();
+      this.scale.off('resize', this.groesseGeaendert, this);
+    });
+
+    this.ersterSchuss = true;
+    this.neuerFreistoss();
+    werkstattWiederOeffnenFallsNoetig();
+  }
+
+  // ---------- Freistoss ----------
+
+  neuerFreistoss() {
+    this.ort = zufallsOrt();
+    this.ball.hinlegen(this.ort);
+    this.regeln = aktuelleRegeln();
+    // Wind: zufällige Richtung, zufällige Stärke (bis zum Maximum der Stufe)
+    this.wind = this.regeln.wind * (0.5 + Math.random() * 0.5) * (Math.random() < 0.5 ? -1 : 1);
+    this.zustand = 'bereit';
+    this.wischen.leeren(this.strich);
+    this.countdown.clear();
+    this.weltNeuMalen();
+    this.hudAktualisieren();
+  }
+
+  weltNeuMalen() {
     const { width, height } = this.scale;
-    zeichneRasen(this.add.graphics(), width, height, wert('rasenfarbe'));
+    this.kamera.ausrichten(this.ort, width, height);
+    zeichneStadion(this.welt, this.kamera, width, height, wert('rasenfarbe'));
+    zeichneNetz(this.welt, this.kamera);
+    this.pfosten.clear();
+    zeichnePfosten(this.pfosten, this.kamera);
+  }
 
-    this.add
-      .text(width / 2, height / 2, '⚽ Hier kommt Modul 1: Ball wischen', {
-        fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: '44px',
-        color: '#ffffff',
-      })
-      .setOrigin(0.5);
+  groesseGeaendert() {
+    this.weltNeuMalen();
+    this.hudAnordnen();
+  }
 
-    this.add
-      .text(width / 2, height / 2 + 80, 'Tippen = zurück', {
-        fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: '28px',
-        color: '#ffffffaa',
-      })
-      .setOrigin(0.5);
+  abschiessen() {
+    const { height } = this.scale;
+    const schuss = berechneSchuss({
+      wisch: this.wisch,
+      kamera: this.kamera,
+      ballPos: this.ball.pos,
+      ballBildschirm: this.ball.aufBildschirm(this.kamera),
+      regeln: this.regeln,
+      wind: this.wind,
+      bildschirmHoehe: height,
+    });
+    this.ball.schiessen(schuss.v, schuss.seitwaerts);
+    this.zustand = 'fliegt';
+    this.flugZeit = 0;
+    this.countdown.clear();
+    // Strich verblasst
+    this.tweens.addCounter({
+      from: 0.9,
+      to: 0,
+      duration: 400,
+      onUpdate: (t) => this.wischen.zeichne(this.strich, wert('strichfarbe'), t.getValue()),
+    });
+  }
 
-    this.input.once('pointerup', () => this.scene.start('Start'));
+  vorbei() {
+    this.zustand = 'vorbei';
+    this.time.delayedCall(900, () => {
+      // kurz abblenden, dann neuer Ort
+      this.tweens.add({
+        targets: this.blende,
+        alpha: 1,
+        duration: 200,
+        yoyo: true,
+        onYoyo: () => this.neuerFreistoss(),
+      });
+    });
+  }
+
+  // ---------- Eingabe ----------
+
+  eingabeEinrichten() {
+    this.input.on('pointerdown', (zeiger, getroffen) => {
+      if (this.zustand !== 'bereit' || getroffen.length > 0 || document.querySelector('.werkstatt')) return;
+      const b = this.ball.aufBildschirm(this.kamera);
+      if (!b) return;
+      // Man muss beim Ball anfangen zu wischen
+      const fangRadius = Math.max(80, b.radius * 3);
+      if (Math.hypot(zeiger.x - b.x, zeiger.y - b.y) > fangRadius) {
+        this.melden('Fang beim Ball an zu wischen ⚽');
+        return;
+      }
+      this.zustand = 'wischt';
+      this.wischen.start(zeiger.x, zeiger.y, this.time.now);
+    });
+
+    this.input.on('pointermove', (zeiger) => {
+      if (this.zustand !== 'wischt') return;
+      this.wischen.bewegen(zeiger.x, zeiger.y, this.time.now);
+      this.wischen.zeichne(this.strich, wert('strichfarbe'));
+    });
+
+    const loslassen = (zeiger) => {
+      if (this.zustand !== 'wischt') return;
+      this.wischen.bewegen(zeiger.x, zeiger.y, this.time.now);
+      const wisch = this.wischen.auswerten(this.scale.height, this.regeln.maxWischzeit);
+      if (!wisch.ok) {
+        this.melden(wisch.grund);
+        this.wischen.leeren(this.strich);
+        this.zustand = 'bereit';
+        return;
+      }
+      this.wisch = wisch;
+      this.wischen.zeichne(this.strich, wert('strichfarbe'));
+      this.zustand = 'wartet';
+      this.warteGesamt = wert('wartezeit');
+      this.warteRest = this.warteGesamt;
+      if (this.ersterSchuss) {
+        this.ersterSchuss = false;
+        this.tweens.add({ targets: this.hinweis, alpha: 0, duration: 400 });
+      }
+    };
+    this.input.on('pointerup', loslassen);
+    this.input.on('pointerupoutside', loslassen);
+  }
+
+  // ---------- Jede Bildschirm-Aktualisierung ----------
+
+  update(zeit, delta) {
+    const dt = Math.min(delta / 1000, 0.05);
+
+    if (this.zustand === 'wartet') {
+      this.warteRest -= dt;
+      this.countdownZeichnen();
+      if (this.warteRest <= 0) this.abschiessen();
+    } else if (this.zustand === 'fliegt') {
+      this.ball.update(dt);
+      this.flugZeit += dt;
+      if (this.ball.fertig || this.flugZeit > 5) this.vorbei();
+    } else if (this.zustand === 'vorbei') {
+      this.ball.update(dt);
+    }
+
+    // Ist der Ball hinter der Torlinie, liegt er hinter den Pfosten
+    this.ballGrafik.setDepth(this.ball.pos.z > 0 ? 3 : 1);
+    this.ball.zeichne(this.ballGrafik, this.kamera, wert('ballfarbe'));
+  }
+
+  countdownZeichnen() {
+    const b = this.ball.aufBildschirm(this.kamera);
+    if (!b) return;
+    const anteil = this.warteGesamt > 0 ? Math.max(0, this.warteRest / this.warteGesamt) : 0;
+    const r = b.radius + 16;
+    this.countdown.clear();
+    this.countdown.lineStyle(7, 0xffffff, 0.35);
+    this.countdown.strokeCircle(b.x, b.y, r);
+    this.countdown.lineStyle(7, 0xffd43b, 1);
+    this.countdown.beginPath();
+    this.countdown.arc(b.x, b.y, r, -Math.PI / 2, -Math.PI / 2 + anteil * Math.PI * 2);
+    this.countdown.strokePath();
+  }
+
+  // ---------- Anzeigen (HUD) ----------
+
+  hudBauen() {
+    const textStil = (groesse) => ({ fontFamily: SCHRIFT, fontSize: `${groesse}px`, color: '#ffffff', fontStyle: '700' });
+
+    // Logo oben links: kurz tippen = zurück, 3 s drücken = Werkstatt
+    this.logo = this.add.container(0, 0).setDepth(10);
+    const ball = this.add.graphics();
+    ball.fillStyle(0x000000, 0.25).fillCircle(0, 0, 30);
+    ball.fillStyle(0xffffff).fillCircle(0, 0, 22);
+    ball.fillStyle(0x222222).fillCircle(0, 0, 8);
+    const ring = this.add.graphics();
+    const flaeche = this.add.zone(0, 0, 80, 80).setInteractive();
+    this.logo.add([ball, ring, flaeche]);
+    langDrueckenFuerWerkstatt(this, flaeche, ring, { radius: 32, beiKurz: () => this.scene.start('Start') });
+
+    this.stufeText = this.add.text(0, 0, '', textStil(24)).setOrigin(1, 0).setDepth(10).setShadow(0, 2, 'rgba(0,0,0,0.5)', 4);
+    this.entfernungText = this.add.text(0, 0, '', textStil(24)).setOrigin(1, 0).setDepth(10).setShadow(0, 2, 'rgba(0,0,0,0.5)', 4);
+    this.windText = this.add.text(0, 0, '', textStil(26)).setOrigin(0.5, 0).setDepth(10).setShadow(0, 2, 'rgba(0,0,0,0.5)', 4);
+    this.hinweis = this.add
+      .text(0, 0, 'Wisch über den Ball Richtung Tor!', textStil(30))
+      .setOrigin(0.5, 1)
+      .setDepth(10)
+      .setShadow(0, 2, 'rgba(0,0,0,0.6)', 6);
+    this.meldung = this.add
+      .text(0, 0, '', { ...textStil(38), backgroundColor: 'rgba(0,0,0,0.45)', padding: { x: 18, y: 10 } })
+      .setOrigin(0.5)
+      .setDepth(11)
+      .setAlpha(0);
+
+    this.blende = this.add.rectangle(0, 0, 10, 10, 0x000000).setOrigin(0).setDepth(20).setAlpha(0);
+    this.hudAnordnen();
+  }
+
+  hudAnordnen() {
+    const { width, height } = this.scale;
+    this.logo.setPosition(52, 52);
+    this.stufeText.setPosition(width - 24, 22);
+    this.entfernungText.setPosition(width - 24, 56);
+    this.windText.setPosition(width / 2, 22);
+    this.hinweis.setPosition(width / 2, height - 24);
+    this.meldung.setPosition(width / 2, height * 0.55);
+    this.blende.setSize(width, height);
+  }
+
+  hudAktualisieren() {
+    this.regeln = aktuelleRegeln();
+    this.stufeText.setText(`Stufe: ${this.regeln.name}`);
+    this.entfernungText.setText(`📏 ${Math.round(Math.hypot(this.ort.x, this.ort.z))} m`);
+
+    if (Math.abs(this.wind) < 0.05) {
+      this.windText.setText('');
+    } else {
+      // Bläst der Wind auf dem Bildschirm nach links oder rechts?
+      const nachRechts = this.wind * this.kamera.rechts.x > 0;
+      const staerke = Math.min(3, Math.ceil(Math.abs(this.wind) / 1.2));
+      const balken = '▮'.repeat(staerke) + '▯'.repeat(3 - staerke);
+      this.windText.setText(`💨 Wind ${nachRechts ? '→' : '←'} ${balken}`);
+    }
+  }
+
+  melden(text) {
+    this.meldung.setText(text);
+    this.tweens.killTweensOf(this.meldung);
+    this.meldung.setAlpha(1);
+    this.tweens.add({ targets: this.meldung, alpha: 0, delay: 1200, duration: 500 });
+  }
+}
+
+// Zufälliger Freistoss-Ort: 18–32 m vom Tor, aber immer ausserhalb vom Strafraum
+function zufallsOrt() {
+  for (;;) {
+    const abstand = 18 + Math.random() * 14;
+    const winkel = ((Math.random() * 2 - 1) * 42 * Math.PI) / 180;
+    const x = Math.sin(winkel) * abstand;
+    const z = Math.cos(winkel) * abstand;
+    if (z >= 17.5 || Math.abs(x) > 21) return { x, z };
   }
 }

@@ -33,7 +33,8 @@ function werkstattSpeichern() {
             const passt =
               (typ === 'farbe' && typeof w === 'string' && /^#[0-9a-f]{6}$/i.test(w)) ||
               (typ === 'zahl' && typeof w === 'number' && Number.isFinite(w)) ||
-              (typ === 'schalter' && typeof w === 'boolean');
+              (typ === 'schalter' && typeof w === 'boolean') ||
+              (typ === 'auswahl' && alt[schluessel].optionen.includes(w));
             if (!passt) throw new Error(`Ungültiger Wert für ${schluessel}`);
             alt[schluessel].wert = w;
           }

@@ -106,6 +106,19 @@ body {
 .regler-zeile input[type='range'] {
   width: 180px;
 }
+.regler-zeile select {
+  font: inherit;
+  font-size: 18px;
+  padding: 6px 10px;
+  border-radius: 10px;
+}
+.regler-gruppe {
+  margin: 8px 0 0;
+  font-size: 18px;
+  color: #2b8a3e;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
 .regler-zeile input[type='checkbox'] {
   width: 28px;
   height: 28px;

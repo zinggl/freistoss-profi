@@ -62,6 +62,13 @@ function sessionStorageSetzen(offen) {
 function reglerBauen(ziel) {
   ziel.innerHTML = '';
   for (const [schluessel, e] of Object.entries(alleEinstellungen())) {
+    // Neue Gruppe? Dann eine Überschrift
+    if (e.gruppe) {
+      const titel = document.createElement('h3');
+      titel.className = 'regler-gruppe';
+      titel.textContent = e.gruppe;
+      ziel.appendChild(titel);
+    }
     const zeile = document.createElement('label');
     zeile.className = 'regler-zeile';
     const name = document.createElement('span');
@@ -70,8 +77,18 @@ function reglerBauen(ziel) {
     const anzeige = document.createElement('span');
     anzeige.className = 'regler-wert';
 
-    const eingabe = document.createElement('input');
-    if (e.typ === 'farbe') {
+    const eingabe = document.createElement(e.typ === 'auswahl' ? 'select' : 'input');
+    if (e.typ === 'auswahl') {
+      // Auswahlliste, z. B. die Schwierigkeitsstufen
+      for (const option of e.optionen) {
+        const o = document.createElement('option');
+        o.value = option;
+        o.textContent = option[0].toUpperCase() + option.slice(1);
+        eingabe.appendChild(o);
+      }
+      eingabe.value = e.wert;
+      eingabe.addEventListener('change', () => setzeWert(schluessel, eingabe.value));
+    } else if (e.typ === 'farbe') {
       eingabe.type = 'color';
       eingabe.value = e.wert;
       anzeige.textContent = e.wert;

@@ -2,10 +2,12 @@
 // Geheimtipp: 3 Sekunden aufs Logo drücken öffnet die Werkstatt.
 import Phaser from 'phaser';
 import { wert, beiAenderung } from '../werkstatt/werte.js';
-import { werkstattOeffnen, werkstattWiederOeffnenFallsNoetig } from '../werkstatt/werkstatt.js';
+import { werkstattWiederOeffnenFallsNoetig } from '../werkstatt/werkstatt.js';
 import { zeichneRasen } from '../rasen.js';
+import { langDrueckenFuerWerkstatt } from '../langDruecken.js';
+import { szeneMerken, gemerkteSzene } from './szeneMerken.js';
 
-const DRUECKEN_MS = 3000; // so lange muss man aufs Logo drücken
+let ersterStart = true;
 
 export class StartSzene extends Phaser.Scene {
   constructor() {
@@ -13,6 +15,16 @@ export class StartSzene extends Phaser.Scene {
   }
 
   create() {
+    // Nach einem Neuladen wieder dorthin, wo man war
+    if (ersterStart) {
+      ersterStart = false;
+      if (gemerkteSzene() === 'Spiel') {
+        this.scene.start('Spiel');
+        return;
+      }
+    }
+    szeneMerken('Start');
+
     this.rasen = this.add.graphics();
     this.logo = this.baueLogo();
     this.hinweis = this.add
@@ -39,7 +51,7 @@ export class StartSzene extends Phaser.Scene {
       this.scale.off('resize', this.anordnen, this);
     });
 
-    this.langDrueckenEinrichten();
+    langDrueckenFuerWerkstatt(this, this.logoFlaeche, this.ring, { radius: 60 });
 
     // Irgendwo tippen (nicht aufs Logo) startet das Spiel
     this.input.on('pointerup', (zeiger, getroffen) => {
@@ -84,33 +96,6 @@ export class StartSzene extends Phaser.Scene {
     this.logoFlaeche = this.add.zone(0, -10, 620, 260).setInteractive();
     logo.add(this.logoFlaeche);
     return logo;
-  }
-
-  langDrueckenEinrichten() {
-    let start = null;
-    const abbrechen = () => {
-      start = null;
-      this.ring.clear();
-    };
-    this.logoFlaeche.on('pointerdown', () => (start = this.time.now));
-    this.logoFlaeche.on('pointerup', abbrechen);
-    this.logoFlaeche.on('pointerout', abbrechen);
-    this.input.on('pointerup', abbrechen);
-
-    this.events.on('update', () => {
-      if (start === null) return;
-      const anteil = Math.min((this.time.now - start) / DRUECKEN_MS, 1);
-      this.ring.clear();
-      this.ring.lineStyle(8, 0xffd43b);
-      this.ring.beginPath();
-      this.ring.arc(0, 0, 60, -Math.PI / 2, -Math.PI / 2 + anteil * Math.PI * 2);
-      this.ring.strokePath();
-      if (anteil >= 1) {
-        abbrechen();
-        if (navigator.vibrate) navigator.vibrate(50);
-        werkstattOeffnen();
-      }
-    });
   }
 
   anordnen() {
