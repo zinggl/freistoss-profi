@@ -1,4 +1,28 @@
 {
+  "spieler": {
+    "gruppe": "Spieler",
+    "name": "Wer bist du?",
+    "typ": "auswahl",
+    "optionen": [
+      "Messi",
+      "Ronaldo",
+      "Pelé",
+      "Ronaldinho",
+      "Olise",
+      "Lamine Yamal",
+      "Maradona",
+      "Lautaro Martínez"
+    ],
+    "wert": "Messi"
+  },
+  "spielerUnterschied": {
+    "name": "Wie stark sich die Spieler unterscheiden",
+    "typ": "zahl",
+    "min": 0,
+    "max": 2,
+    "schritt": 0.1,
+    "wert": 1
+  },
   "rasenfarbe": {
     "gruppe": "Aussehen",
     "name": "Rasenfarbe",
@@ -58,7 +82,7 @@
       "schwer",
       "profi"
     ],
-    "wert": "leicht"
+    "wert": "schwer"
   },
   "tempoProStufe": {
     "name": "Mehr Tempo pro Stufe (%)",

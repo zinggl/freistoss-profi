@@ -15,6 +15,7 @@ import { szeneMerken } from './szeneMerken.js';
 import { bewerteTor } from '../punkte.js';
 import { Mauer } from '../mauer.js';
 import { Torwart } from '../torwart.js';
+import { aktuellerSpieler } from '../spieler.js';
 
 const SCHRIFT = 'system-ui, -apple-system, sans-serif';
 
@@ -47,7 +48,7 @@ export class SpielSzene extends Phaser.Scene {
     // Farbe vom Rasen geändert? Stadion neu malen.
     const aufhoeren = beiAenderung((schluessel) => {
       if (schluessel === 'rasenfarbe') this.weltNeuMalen();
-      if (schluessel === 'schwierigkeit') this.hudAktualisieren();
+      if (schluessel === 'schwierigkeit' || schluessel === 'spieler') this.hudAktualisieren();
     });
     this.scale.on('resize', this.groesseGeaendert, this);
     this.events.once('shutdown', () => {
@@ -297,6 +298,10 @@ export class SpielSzene extends Phaser.Scene {
       .setShadow(0, 6, 'rgba(0,0,0,0.5)', 12);
     this.stufeText = this.add.text(0, 0, '', textStil(24)).setOrigin(1, 0).setDepth(10).setShadow(0, 2, 'rgba(0,0,0,0.5)', 4);
     this.entfernungText = this.add.text(0, 0, '', textStil(24)).setOrigin(1, 0).setDepth(10).setShadow(0, 2, 'rgba(0,0,0,0.5)', 4);
+    this.spielerText = this.add
+      .text(0, 0, '', { ...textStil(24), backgroundColor: 'rgba(0,0,0,0.45)', padding: { x: 12, y: 6 } })
+      .setOrigin(0, 0)
+      .setDepth(10);
     this.windText = this.add.text(0, 0, '', textStil(26)).setOrigin(0.5, 0).setDepth(10).setShadow(0, 2, 'rgba(0,0,0,0.5)', 4);
     this.hinweis = this.add
       .text(0, 0, 'Wisch über den Ball Richtung Tor!', textStil(30))
@@ -317,6 +322,7 @@ export class SpielSzene extends Phaser.Scene {
     const { width, height } = this.scale;
     this.logo.setPosition(52, 52);
     this.punkteText.setPosition(100, 52);
+    this.spielerText.setPosition(24, 96);
     this.torText.setPosition(width / 2, height * 0.64); // unter dem Tor, damit man den Ball im Netz sieht
     this.stufeText.setPosition(width - 24, 22);
     this.entfernungText.setPosition(width - 24, 56);
@@ -329,6 +335,8 @@ export class SpielSzene extends Phaser.Scene {
   hudAktualisieren() {
     this.regeln = aktuelleRegeln();
     this.stufeText.setText(`Stufe: ${this.regeln.name}`);
+    const spieler = aktuellerSpieler();
+    this.spielerText.setText(`🎽 ${spieler.name} · ${spieler.nummer} · ${spieler.spezial}`);
     this.entfernungText.setText(`📏 ${Math.round(Math.hypot(this.ort.x, this.ort.z))} m`);
 
     if (Math.abs(this.wind) < 0.05) {

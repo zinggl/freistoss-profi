@@ -18,3 +18,5 @@ Nach jedem Test hier aufschreiben (oder diktieren): Was ist gut? Was nervt? Was 
 - 2026-11-08 · Punkte: 10 / 5 / 1 → siehe module/02-tor-punkte.md, Anzeige oben links
 - 2026-11-08 · Mauer im Spiel → Modul 3 (2–5 Spieler je nach Stufe, springen beim Schuss)
 - 2026-11-08 · Torwart in schwereren Stufen → Modul 4 (ab «schwer», hechtet, Parade = 0 Punkte)
+- 2026-11-08 · Stufe sprang zwischen leicht und schwer → jedes Gerät merkt sich seine Werkstatt-Werte jetzt auch ohne Speichern (vorher hat jedes Neuladen sie zurückgesetzt)
+- 2026-11-08 · Spieler wählen → Modul 5, 8 Spieler mit eigener Kraft, Kurve, Genauigkeit

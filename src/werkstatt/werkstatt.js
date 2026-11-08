@@ -3,7 +3,7 @@
 //   typ "farbe" → Farbwähler
 //   typ "zahl"  → Schieberegler (mit min, max, schritt)
 //   typ "schalter" → Ein/Aus
-import { alleEinstellungen, setzeWert, zuruecksetzen, beiAenderung } from './werte.js';
+import { alleEinstellungen, setzeWert, zuruecksetzen, beiAenderung, aenderungenGespeichert } from './werte.js';
 
 // Läuft das Spiel am Dev-Server auf dem Mac? Dann kann «Speichern» direkt in die Datei schreiben.
 const AM_DEV_SERVER = import.meta.env.DEV;
@@ -152,6 +152,7 @@ async function speichern() {
     });
     if (!antwort.ok) throw new Error(await antwort.text());
     // Die Seite lädt gleich neu, weil sich werkstatt.json geändert hat.
+    aenderungenGespeichert();
     sessionStorageSetzen(true);
     melden('Gespeichert in werkstatt.json ✅');
   } catch (fehler) {

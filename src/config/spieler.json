@@ -1,0 +1,10 @@
+{
+  "Messi": { "nummer": 10, "fuss": "links", "kraft": 1.0, "kurve": 1.4, "genauigkeit": 0.5, "spezial": "Kurven-König" },
+  "Ronaldo": { "nummer": 7, "fuss": "rechts", "kraft": 1.3, "kurve": 0.7, "genauigkeit": 0.9, "spezial": "Hammer-Schuss" },
+  "Pelé": { "nummer": 10, "fuss": "rechts", "kraft": 1.1, "kurve": 1.1, "genauigkeit": 0.6, "spezial": "Der König" },
+  "Ronaldinho": { "nummer": 10, "fuss": "rechts", "kraft": 0.95, "kurve": 1.7, "genauigkeit": 0.9, "spezial": "Zauberer" },
+  "Olise": { "nummer": 17, "fuss": "links", "kraft": 1.05, "kurve": 1.35, "genauigkeit": 0.75, "spezial": "Linker Zauberfuss" },
+  "Lamine Yamal": { "nummer": 10, "fuss": "links", "kraft": 1.0, "kurve": 1.5, "genauigkeit": 0.8, "spezial": "Wunderkind" },
+  "Maradona": { "nummer": 10, "fuss": "links", "kraft": 1.05, "kurve": 1.45, "genauigkeit": 0.65, "spezial": "Die Legende" },
+  "Lautaro Martínez": { "nummer": 10, "fuss": "rechts", "kraft": 1.2, "kurve": 0.9, "genauigkeit": 0.8, "spezial": "Der Stier" }
+}
