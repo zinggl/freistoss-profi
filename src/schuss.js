@@ -51,10 +51,12 @@ export function berechneSchuss({ wisch, punkte, kamera, ballPos, regeln, wind, b
   // Sie wirkt erst ganz am Schluss vom Flug, vorher folgt der Ball genau dem Strich.
   if (art === 'torlinie') {
     const hilfe = wert('zielHilfe');
+    // Endet der Strich im Tor, verschieben wir NICHTS – der Ball fliegt genau dorthin.
+    const imTor = Math.abs(ziel.x) <= 3.5 && ziel.y <= 2.3;
     const imTorX = clamp(ziel.x, -3.25, 3.25);
     const imTorY = clamp(ziel.y, 0.25, 2.1);
     const knapp = Math.abs(ziel.x - imTorX) < 2 && ziel.y - imTorY < 1.2; // weit daneben bleibt daneben
-    if (knapp) {
+    if (!imTor && knapp) {
       ziel.x += (imTorX - ziel.x) * hilfe;
       ziel.y += (imTorY - ziel.y) * Math.min(1, hilfe * 1.3);
       ziel.x *= 1 - hilfe * 0.15; // … und etwas Richtung Mitte, sonst landet er am Pfosten

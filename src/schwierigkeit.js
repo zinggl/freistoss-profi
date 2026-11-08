@@ -19,7 +19,7 @@ export function aktuelleRegeln() {
     name: name[0].toUpperCase() + name.slice(1),
     nummer: n,
     tempo: 1 + (n * wert('tempoProStufe')) / 100,
-    wind: n * wert('windProStufe'),
+    wind: Math.max(0, n - 1) * wert('windProStufe'), // Wind erst ab «schwer» – vorher fliegt der Ball genau zum Strich-Ende
     maxWischzeit: Math.max(0.2, wert('wischzeitLeicht') - n * wert('wischzeitProStufe')),
     streuung: wert('streuungLeicht') + n * wert('streuungProStufe'),
     mauerSpieler: Math.round(wert('mauerSpieler') + n * wert('mauerProStufe')),

@@ -26,3 +26,4 @@ Nach jedem Test hier aufschreiben (oder diktieren): Was ist gut? Was nervt? Was 
 - 2026-11-08 · Flugbahn soll genauer dem Strich folgen → Ball folgt dem Strich 1:1 (0–5 px), Zielhilfe wirkt nur noch ganz am Ende
 - 2026-11-08 · Realistisch wie auf einem echten Fussballplatz → Modul 7: echtes 3D (Three.js)
 - 2026-11-08 · Ball soll genau dorthin, wo der Strich endet (auch in die Mauer) → Ziel = Strich-Ende in der 3D-Welt: Mauer, Rasen oder Tor; Zielhilfe nur noch knapp neben dem Tor
+- 2026-11-08 · Ball soll wirklich genau zum Punkt am Strich-Ende → Zielhilfe verschiebt nichts mehr im Tor, keine Zufalls-Ungenauigkeit, Wind erst ab «schwer» und nur noch leicht (0.3). Gemessen: 0–14 cm genau

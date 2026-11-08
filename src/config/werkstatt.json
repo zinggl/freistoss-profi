@@ -93,12 +93,12 @@
     "wert": 12
   },
   "windProStufe": {
-    "name": "Mehr Wind pro Stufe",
+    "name": "Mehr Wind pro Stufe (0.3 = leichte Brise, 2 = Sturm)",
     "typ": "zahl",
     "min": 0,
     "max": 5,
     "schritt": 0.1,
-    "wert": 2.7
+    "wert": 0.3
   },
   "wischzeitLeicht": {
     "name": "Wischzeit bei leicht (s)",
@@ -122,7 +122,7 @@
     "min": 0,
     "max": 2,
     "schritt": 0.05,
-    "wert": 0.15
+    "wert": 0
   },
   "streuungProStufe": {
     "name": "Mehr Ungenauigkeit pro Stufe (m)",
@@ -130,7 +130,7 @@
     "min": 0,
     "max": 1,
     "schritt": 0.05,
-    "wert": 0.2
+    "wert": 0
   },
   "punkteSchoen": {
     "gruppe": "Punkte",
