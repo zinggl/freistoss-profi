@@ -19,10 +19,18 @@
     "gruppe": "Schuss",
     "name": "Schusskraft (m/s)",
     "typ": "zahl",
-    "min": 12,
+    "min": 8,
     "max": 45,
     "schritt": 1,
-    "wert": 26
+    "wert": 15
+  },
+  "zielEmpfindlichkeit": {
+    "name": "Ziel-Empfindlichkeit",
+    "typ": "zahl",
+    "min": 0.3,
+    "max": 1.5,
+    "schritt": 0.05,
+    "wert": 0.8
   },
   "wartezeit": {
     "name": "Wartezeit bis Abflug (s)",
@@ -30,7 +38,7 @@
     "min": 0,
     "max": 5,
     "schritt": 0.5,
-    "wert": 2
+    "wert": 5
   },
   "kurve": {
     "name": "Kurve vom Strich",
@@ -38,14 +46,19 @@
     "min": 0,
     "max": 3,
     "schritt": 0.1,
-    "wert": 1
+    "wert": 1.3
   },
   "schwierigkeit": {
     "gruppe": "Schwierigkeit",
     "name": "Stufe",
     "typ": "auswahl",
-    "optionen": ["leicht", "mittel", "schwer", "profi"],
-    "wert": "mittel"
+    "optionen": [
+      "leicht",
+      "mittel",
+      "schwer",
+      "profi"
+    ],
+    "wert": "leicht"
   },
   "tempoProStufe": {
     "name": "Mehr Tempo pro Stufe (%)",
@@ -61,7 +74,7 @@
     "min": 0,
     "max": 5,
     "schritt": 0.1,
-    "wert": 1.2
+    "wert": 2.7
   },
   "wischzeitLeicht": {
     "name": "Wischzeit bei leicht (s)",
@@ -94,5 +107,46 @@
     "max": 1,
     "schritt": 0.05,
     "wert": 0.2
+  },
+  "punkteSchoen": {
+    "gruppe": "Punkte",
+    "name": "Punkte für schönes Tor",
+    "typ": "zahl",
+    "min": 0,
+    "max": 50,
+    "schritt": 1,
+    "wert": 10
+  },
+  "punkteNormal": {
+    "name": "Punkte für normales Tor",
+    "typ": "zahl",
+    "min": 0,
+    "max": 50,
+    "schritt": 1,
+    "wert": 5
+  },
+  "punkteEinfach": {
+    "name": "Punkte für simples Tor",
+    "typ": "zahl",
+    "min": 0,
+    "max": 50,
+    "schritt": 1,
+    "wert": 1
+  },
+  "eckGroesse": {
+    "name": "Grösse der Ecken (m)",
+    "typ": "zahl",
+    "min": 0.4,
+    "max": 2.5,
+    "schritt": 0.1,
+    "wert": 1.2
+  },
+  "weitschussAb": {
+    "name": "Weitschuss ab (m)",
+    "typ": "zahl",
+    "min": 18,
+    "max": 40,
+    "schritt": 1,
+    "wert": 30
   }
 }

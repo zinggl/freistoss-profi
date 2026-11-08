@@ -1,29 +1,35 @@
 // Rechnet aus dem Wisch einen Schuss aus.
 //
 //   Richtung: Der Strich zeigt aufs Tor. Wir verlängern ihn bis zur Torlinie.
-//   Höhe:     Langer Strich = hoher Schuss.
-//   Tempo:    Schusskraft × Schwierigkeit × wie schnell man gewischt hat.
-//   Kurve:    Ist der Strich krumm, fliegt der Ball einen Bogen.
+//   Höhe:     Langer Strich = hoher Schuss. Ein Strich bis zum Tor = Tormitte.
+//   Tempo:    Schusskraft × Schwierigkeit × (ein bisschen) wie schnell man gewischt hat.
+//   Kurve:    Ist der Strich deutlich krumm, fliegt der Ball einen Bogen.
 //
 // Dann rechnen wir rückwärts: Welche Geschwindigkeit braucht der Ball,
 // damit er genau dort ankommt? (Wie in Mathe: Weg = Tempo × Zeit)
 import { SCHWERKRAFT, BALL_RADIUS } from './ball.js';
 import { wert } from './werkstatt/werte.js';
 
+const KURVE_AB = 0.04; // ein fast gerader Strich gibt keine Kurve (der Daumen wischt nie ganz gerade)
+const KURVE_STAERKE = 5; // so viele Meter Bogen bei einem sehr krummen Strich
+
 export function berechneSchuss({ wisch, kamera, ballPos, ballBildschirm, regeln, wind, bildschirmHoehe }) {
   const { start, ende, laenge, dauer, biegung } = wisch;
 
-  // 1. Richtung: den Strich vom Ball aus verlängern, bis er auf Höhe der Torlinie ist
+  // 1. Richtung: den Strich vom Ball aus verlängern, bis er auf Höhe der Torlinie ist.
+  //    «Ziel-Empfindlichkeit» < 1 heisst: kleine Fingerbewegung = kleine Richtungsänderung.
   const torBild = kamera.projiziere({ x: 0, y: 1.2, z: 0 });
+  const mitteBild = kamera.projiziere({ x: 0, y: 1.2, z: 0 });
   const richtungX = ende.x - start.x;
   const richtungY = ende.y - start.y;
-  const t = (torBild.y - ballBildschirm.y) / richtungY;
-  const zielX = ballBildschirm.x + richtungX * Math.max(t, 0);
+  const t = Math.max((torBild.y - ballBildschirm.y) / richtungY, 0);
+  const seitlich = ballBildschirm.x + richtungX * t - mitteBild.x;
+  const zielX = mitteBild.x + seitlich * wert('zielEmpfindlichkeit');
   const treffer = kamera.trefferAufEbene(zielX, torBild.y, 0) ?? { x: 0 };
 
-  // 2. Höhe: je länger der Strich, desto höher
+  // 2. Höhe: ein Strich, der ungefähr bis zum Tor reicht, trifft die Tormitte
   const anteil = laenge / bildschirmHoehe;
-  let zielHoehe = clamp(0.2 + (anteil - 0.1) * 7, 0.15, 4.5);
+  let zielHoehe = clamp(0.15 + (anteil - 0.08) * 3.2, 0.15, 3.8);
 
   // 3. Ein bisschen Ungenauigkeit – «ziemlich exakt, aber nicht ganz genau»
   const streu = regeln.streuung;
@@ -32,7 +38,7 @@ export function berechneSchuss({ wisch, kamera, ballPos, ballBildschirm, regeln,
 
   // 4. Tempo
   const wischTempo = laenge / dauer / bildschirmHoehe; // Bildschirmhöhen pro Sekunde
-  const wischFaktor = clamp(0.8 + (wischTempo - 1) * 0.2, 0.8, 1.2);
+  const wischFaktor = clamp(0.9 + (wischTempo - 1) * 0.1, 0.9, 1.1);
   const tempo = wert('schusskraft') * regeln.tempo * wischFaktor;
 
   // 5. Flugzeit bis zur Torlinie
@@ -44,7 +50,8 @@ export function berechneSchuss({ wisch, kamera, ballPos, ballBildschirm, regeln,
   // 6. Kurve: Bogen zur Seite. Der Ball startet zur Bogen-Seite und kommt zurück.
   const rechtsX = -dz / weite; // «rechts» von der Flugrichtung
   const rechtsZ = dx / weite;
-  const bogenMeter = wert('kurve') * clamp(biegung, -0.5, 0.5) * 12;
+  const krumm = Math.abs(biegung) < KURVE_AB ? 0 : biegung - Math.sign(biegung) * KURVE_AB;
+  const bogenMeter = wert('kurve') * clamp(krumm, -0.4, 0.4) * KURVE_STAERKE;
   const kurve = (8 * bogenMeter) / (zeit * zeit);
   const kurveX = -rechtsX * kurve;
   const kurveZ = -rechtsZ * kurve;
@@ -57,7 +64,7 @@ export function berechneSchuss({ wisch, kamera, ballPos, ballBildschirm, regeln,
   };
 
   // Wind wird nicht eingerechnet – den muss man selber ausgleichen!
-  return { v, seitwaerts: { x: kurveX + wind, z: kurveZ } };
+  return { v, seitwaerts: { x: kurveX + wind, z: kurveZ }, kurvenSchuss: Math.abs(bogenMeter) >= 1 };
 }
 
 function clamp(w, min, max) {

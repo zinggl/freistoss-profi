@@ -12,6 +12,7 @@ import { berechneSchuss } from '../schuss.js';
 import { aktuelleRegeln } from '../schwierigkeit.js';
 import { langDrueckenFuerWerkstatt } from '../langDruecken.js';
 import { szeneMerken } from './szeneMerken.js';
+import { bewerteTor } from '../punkte.js';
 
 const SCHRIFT = 'system-ui, -apple-system, sans-serif';
 
@@ -27,7 +28,10 @@ export class SpielSzene extends Phaser.Scene {
     this.wischen = new Wischen();
 
     // Ebenen von hinten nach vorne
-    this.welt = this.add.graphics().setDepth(0); // Himmel, Tribüne, Rasen, Netz
+    // Das Stadion ändert sich nur bei einem neuen Freistoss. Darum malen wir es einmal
+    // auf ein Bild (RenderTexture) – so bleibt das Spiel auf dem iPad flüssig.
+    this.weltPinsel = this.make.graphics({}, false);
+    this.welt = this.add.renderTexture(0, 0, this.scale.width, this.scale.height).setOrigin(0).setDepth(0);
     this.ballGrafik = this.add.graphics().setDepth(1);
     this.pfosten = this.add.graphics().setDepth(2);
     this.strich = this.add.graphics().setDepth(4);
@@ -48,6 +52,7 @@ export class SpielSzene extends Phaser.Scene {
     });
 
     this.ersterSchuss = true;
+    this.punkte = 0;
     this.neuerFreistoss();
     werkstattWiederOeffnenFallsNoetig();
   }
@@ -61,6 +66,7 @@ export class SpielSzene extends Phaser.Scene {
     // Wind: zufällige Richtung, zufällige Stärke (bis zum Maximum der Stufe)
     this.wind = this.regeln.wind * (0.5 + Math.random() * 0.5) * (Math.random() < 0.5 ? -1 : 1);
     this.zustand = 'bereit';
+    this.torGezaehlt = false;
     this.wischen.leeren(this.strich);
     this.countdown.clear();
     this.weltNeuMalen();
@@ -70,8 +76,13 @@ export class SpielSzene extends Phaser.Scene {
   weltNeuMalen() {
     const { width, height } = this.scale;
     this.kamera.ausrichten(this.ort, width, height);
-    zeichneStadion(this.welt, this.kamera, width, height, wert('rasenfarbe'));
-    zeichneNetz(this.welt, this.kamera);
+    zeichneStadion(this.weltPinsel, this.kamera, width, height, wert('rasenfarbe'));
+    zeichneNetz(this.weltPinsel, this.kamera);
+    if (this.welt.width !== width || this.welt.height !== height) this.welt.resize(width, height);
+    this.welt.clear();
+    this.welt.draw(this.weltPinsel);
+    this.welt.render();
+    this.weltPinsel.clear();
     this.pfosten.clear();
     zeichnePfosten(this.pfosten, this.kamera);
   }
@@ -93,6 +104,7 @@ export class SpielSzene extends Phaser.Scene {
       bildschirmHoehe: height,
     });
     this.ball.schiessen(schuss.v, schuss.seitwaerts);
+    this.kurvenSchuss = schuss.kurvenSchuss;
     this.zustand = 'fliegt';
     this.flugZeit = 0;
     this.countdown.clear();
@@ -107,7 +119,8 @@ export class SpielSzene extends Phaser.Scene {
 
   vorbei() {
     this.zustand = 'vorbei';
-    this.time.delayedCall(900, () => {
+    // Nach einem Tor bleibt der Ball länger im Netz liegen
+    this.time.delayedCall(this.torGezaehlt ? 2600 : 1000, () => {
       // kurz abblenden, dann neuer Ort
       this.tweens.add({
         targets: this.blende,
@@ -178,7 +191,8 @@ export class SpielSzene extends Phaser.Scene {
     } else if (this.zustand === 'fliegt') {
       this.ball.update(dt);
       this.flugZeit += dt;
-      if (this.ball.fertig || this.flugZeit > 5) this.vorbei();
+      if (this.ball.imTor && !this.torGezaehlt) this.torJubel();
+      if (this.ball.fertig || this.flugZeit > 6) this.vorbei();
     } else if (this.zustand === 'vorbei') {
       this.ball.update(dt);
     }
@@ -186,6 +200,23 @@ export class SpielSzene extends Phaser.Scene {
     // Ist der Ball hinter der Torlinie, liegt er hinter den Pfosten
     this.ballGrafik.setDepth(this.ball.pos.z > 0 ? 3 : 1);
     this.ball.zeichne(this.ballGrafik, this.kamera, wert('ballfarbe'));
+  }
+
+  torJubel() {
+    this.torGezaehlt = true;
+    const ergebnis = bewerteTor(this.ball.torPunkt, {
+      kurvenSchuss: this.kurvenSchuss,
+      entfernung: Math.hypot(this.ort.x, this.ort.z),
+    });
+    this.punkte += ergebnis.punkte;
+    this.punkteText.setText(`⭐ ${this.punkte} ${this.punkte === 1 ? 'Punkt' : 'Punkte'}`);
+    this.tweens.add({ targets: this.punkteText, scale: 1.4, duration: 150, yoyo: true });
+
+    this.torText.setText(`⚽ ${ergebnis.text}\n+${ergebnis.punkte} ${ergebnis.punkte === 1 ? 'Punkt' : 'Punkte'}`);
+    this.tweens.killTweensOf(this.torText);
+    this.torText.setAlpha(1).setScale(0.3);
+    this.tweens.add({ targets: this.torText, scale: 1, duration: 450, ease: 'Back.Out' });
+    this.tweens.add({ targets: this.torText, alpha: 0, delay: 2200, duration: 400 });
   }
 
   countdownZeichnen() {
@@ -218,6 +249,22 @@ export class SpielSzene extends Phaser.Scene {
     this.logo.add([ball, ring, flaeche]);
     langDrueckenFuerWerkstatt(this, flaeche, ring, { radius: 32, beiKurz: () => this.scene.start('Start') });
 
+    this.punkteText = this.add
+      .text(0, 0, '⭐ 0 Punkte', {
+        ...textStil(30),
+        color: '#ffd43b',
+        backgroundColor: 'rgba(0,0,0,0.55)',
+        padding: { x: 14, y: 8 },
+      })
+      .setOrigin(0, 0.5)
+      .setDepth(10)
+      .setShadow(0, 2, 'rgba(0,0,0,0.6)', 4);
+    this.torText = this.add
+      .text(0, 0, '', { ...textStil(72), color: '#ffd43b', align: 'center', stroke: '#1a1a1a', strokeThickness: 8 })
+      .setOrigin(0.5)
+      .setDepth(12)
+      .setAlpha(0)
+      .setShadow(0, 6, 'rgba(0,0,0,0.5)', 12);
     this.stufeText = this.add.text(0, 0, '', textStil(24)).setOrigin(1, 0).setDepth(10).setShadow(0, 2, 'rgba(0,0,0,0.5)', 4);
     this.entfernungText = this.add.text(0, 0, '', textStil(24)).setOrigin(1, 0).setDepth(10).setShadow(0, 2, 'rgba(0,0,0,0.5)', 4);
     this.windText = this.add.text(0, 0, '', textStil(26)).setOrigin(0.5, 0).setDepth(10).setShadow(0, 2, 'rgba(0,0,0,0.5)', 4);
@@ -239,6 +286,8 @@ export class SpielSzene extends Phaser.Scene {
   hudAnordnen() {
     const { width, height } = this.scale;
     this.logo.setPosition(52, 52);
+    this.punkteText.setPosition(100, 52);
+    this.torText.setPosition(width / 2, height * 0.64); // unter dem Tor, damit man den Ball im Netz sieht
     this.stufeText.setPosition(width - 24, 22);
     this.entfernungText.setPosition(width - 24, 56);
     this.windText.setPosition(width / 2, 22);
@@ -271,13 +320,20 @@ export class SpielSzene extends Phaser.Scene {
   }
 }
 
-// Zufälliger Freistoss-Ort: 18–32 m vom Tor, aber immer ausserhalb vom Strafraum
+// Zufälliger Freistoss-Ort: 17–38 m vom Tor, von ganz links bis ganz rechts,
+// aber immer ausserhalb vom Strafraum und innerhalb vom Spielfeld.
+// Damit es nicht zweimal fast gleich ist, muss der neue Ort ein Stück weg vom alten sein.
+let letzterOrt = null;
 function zufallsOrt() {
-  for (;;) {
-    const abstand = 18 + Math.random() * 14;
-    const winkel = ((Math.random() * 2 - 1) * 42 * Math.PI) / 180;
+  for (let versuch = 0; versuch < 200; versuch++) {
+    const abstand = 17 + Math.random() * 21;
+    const winkel = ((Math.random() * 2 - 1) * 68 * Math.PI) / 180;
     const x = Math.sin(winkel) * abstand;
     const z = Math.cos(winkel) * abstand;
-    if (z >= 17.5 || Math.abs(x) > 21) return { x, z };
+    const imStrafraum = z < 17.5 && Math.abs(x) < 21;
+    const imFeld = Math.abs(x) < 32 && z > 3;
+    const zuNah = letzterOrt && Math.hypot(x - letzterOrt.x, z - letzterOrt.z) < 6;
+    if (!imStrafraum && imFeld && !zuNah) return (letzterOrt = { x, z });
   }
+  return (letzterOrt = { x: 0, z: 22 });
 }

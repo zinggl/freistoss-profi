@@ -4,5 +4,15 @@ Nach jedem Test hier aufschreiben (oder diktieren): Was ist gut? Was nervt? Was 
 `/feedback` macht daraus Aufgaben und hakt Erledigtes ab.
 
 ## Offen
+- Torwart im Tor, in den schwierigeren Stufen → Modul 4
+- Mauer im Spiel → Modul 3
 
 ## Erledigt
+- 2026-11-08 · Ball fliegt etwas langsamer → Schusskraft 15 (Matteos Werkstatt-Wert), Regler geht jetzt bis 8 hinunter
+- 2026-11-08 · Man konnte kaum ins Tor schiessen → Strich bis zum Tor trifft jetzt die Tormitte (vorher ging's übers Tor)
+- 2026-11-08 · Kurven ein bisschen weniger → Kurve halb so stark, fast gerade Striche geben gar keine Kurve
+- 2026-11-08 · Steuerung feinfühliger → neuer Regler «Ziel-Empfindlichkeit» (0.8), Tempo hängt weniger vom Wischen ab
+- 2026-11-08 · Ball bleibt im Tor → Netz hält den Ball fest, er bleibt nach einem Tor länger liegen
+- 2026-11-08 · Mehr verschiedene Schusspositionen → 17–38 m, fast von der Seitenlinie bis zur anderen, nie zweimal fast gleich
+- 2026-11-08 · Realistischer → zwei Ränge mit Zuschauern und Fan-Block, Dach, Logen, Mähmuster, Grasstruktur, Eckfahnen, Ball mit Licht und Schatten
+- 2026-11-08 · Punkte: 10 / 5 / 1 → siehe module/02-tor-punkte.md, Anzeige oben links

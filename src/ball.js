@@ -15,6 +15,7 @@ export class Ball {
     this.seitwaerts = { x: 0, z: 0 }; // Effet + Wind (m/s²)
     this.drehung = 0;
     this.imTor = false;
+    this.torPunkt = null;
     this.gestoppt = false;
   }
 
@@ -34,7 +35,7 @@ export class Ball {
   // Ist der Ball fertig (liegt still oder ist weit weg)?
   get fertig() {
     if (this.liegtAufDemBoden && this.tempo < 0.4) return true;
-    if (this.gestoppt && this.tempo < 0.6) return true;
+    if (this.gestoppt && this.tempo < 0.6 && this.pos.y <= R + 0.05) return true;
     return this.pos.z < -15 || this.pos.z > 70 || Math.abs(this.pos.x) > 60;
   }
 
@@ -72,23 +73,37 @@ export class Ball {
     // Kommt der Ball über die Torlinie?
     if (vorherZ > 0 && this.pos.z <= 0) this.ueberTorlinie();
 
-    // Im Tor: das Netz fängt den Ball
+    // Im Tor: das Netz fängt den Ball und hält ihn fest
     if (this.imTor) {
       const b = TOR.halbeBreite - R;
       if (this.pos.z < -TOR.tiefe + R) {
         this.pos.z = -TOR.tiefe + R;
-        this.v.z = -this.v.z * 0.1;
-        this.v.x *= 0.3;
+        this.v.z = 0;
+        this.v.x *= 0.2;
+        this.seitwaerts = { x: 0, z: 0 };
         this.gestoppt = true;
+      }
+      if (this.pos.z > -R) {
+        // nicht wieder aus dem Tor herausrollen
+        this.pos.z = -R;
+        this.v.z = -Math.abs(this.v.z) * 0.2;
       }
       if (Math.abs(this.pos.x) > b) {
         this.pos.x = Math.sign(this.pos.x) * b;
-        this.v.x = -this.v.x * 0.1;
+        this.v.x = 0;
         this.v.z *= 0.5;
+        this.seitwaerts = { x: 0, z: 0 };
       }
-      if (this.pos.y > TOR.hoehe - R) {
-        this.pos.y = TOR.hoehe - R;
+      // Das Netzdach wird nach hinten tiefer
+      const dach = TOR.hoehe + (TOR.hoehe * 0.75 - TOR.hoehe) * Math.min(1, -this.pos.z / TOR.tiefe) - R;
+      if (this.pos.y > dach) {
+        this.pos.y = dach;
         this.v.y = -Math.abs(this.v.y) * 0.1;
+      }
+      if (this.pos.y <= R + 0.001) {
+        const netzBremse = Math.pow(0.05, dt); // im Netz bleibt der Ball schnell liegen
+        this.v.x *= netzBremse;
+        this.v.z *= netzBremse;
       }
     }
 
@@ -119,8 +134,11 @@ export class Ball {
       this.seitwaerts = { x: 0, z: 0 };
       return;
     }
-    // Im Tor?
-    if (Math.abs(x) < b - R && y < h - R) this.imTor = true;
+    // Im Tor? Merken, wo genau er reinging (für die Punkte)
+    if (Math.abs(x) < b - R && y < h - R) {
+      this.imTor = true;
+      this.torPunkt = { x, y };
+    }
   }
 
   zeichne(g, kamera, farbeText) {
@@ -128,26 +146,37 @@ export class Ball {
     // Schatten auf dem Rasen
     const schatten = kamera.projiziere({ x: this.pos.x, y: 0, z: this.pos.z });
     if (schatten) {
+      // Weicher Schatten: je höher der Ball, desto blasser
       const s = R * schatten.massstab;
-      g.fillStyle(0x000000, 0.25);
-      g.fillEllipse(schatten.x, schatten.y, s * 2.4, s * 0.9);
+      const blass = Math.max(0.05, 0.3 - this.pos.y * 0.04);
+      g.fillStyle(0x000000, blass * 0.5);
+      g.fillEllipse(schatten.x, schatten.y, s * 3, s * 1.2);
+      g.fillStyle(0x000000, blass);
+      g.fillEllipse(schatten.x, schatten.y, s * 2, s * 0.7);
     }
 
     const p = kamera.projiziere(this.pos);
     if (!p) return;
     const r = Math.max(1.5, R * p.massstab);
-    g.fillStyle(Phaser.Display.Color.HexStringToColor(farbeText).color);
+    const farbe = Phaser.Display.Color.HexStringToColor(farbeText);
+    g.fillStyle(farbe.clone().darken(30).color);
     g.fillCircle(p.x, p.y, r);
+    // Licht kommt von oben links: hellere Kugel leicht verschoben
+    g.fillStyle(farbe.color);
+    g.fillCircle(p.x - r * 0.12, p.y - r * 0.12, r * 0.86);
     if (r < 4) return;
-    g.lineStyle(Math.max(1, r * 0.08), 0x333333);
-    g.strokeCircle(p.x, p.y, r);
     // Muster, das sich mitdreht
-    g.fillStyle(0x222222);
-    g.fillPoints(fuenfeck(p.x, p.y, r * 0.32, this.drehung), true);
+    g.fillStyle(0x222222, 0.9);
+    g.fillPoints(fuenfeck(p.x, p.y, r * 0.3, this.drehung), true);
     for (let i = 0; i < 5; i++) {
       const w = this.drehung + (i * 2 * Math.PI) / 5;
-      g.fillPoints(fuenfeck(p.x + Math.cos(w) * r * 0.78, p.y + Math.sin(w) * r * 0.78, r * 0.17, w + Math.PI), true);
+      g.fillPoints(fuenfeck(p.x + Math.cos(w) * r * 0.76, p.y + Math.sin(w) * r * 0.76, r * 0.16, w + Math.PI), true);
     }
+    // Glanzpunkt
+    g.fillStyle(0xffffff, 0.55);
+    g.fillCircle(p.x - r * 0.38, p.y - r * 0.42, r * 0.2);
+    g.lineStyle(Math.max(1, r * 0.06), 0x000000, 0.35);
+    g.strokeCircle(p.x, p.y, r);
   }
 
   // Wo ist der Ball auf dem Bildschirm (und wie gross)?

@@ -37,10 +37,25 @@ export function zeichneNetz(g, kamera) {
   }
 }
 
-// Pfosten und Latte: vorne
+// Pfosten und Latte: vorne. Mit Schatten auf dem Rasen und etwas Schattierung.
 export function zeichnePfosten(g, kamera) {
   const { halbeBreite: b, hoehe: h, pfosten: d } = TOR;
-  kamera.linie(g, { x: -b, y: 0, z: 0 }, { x: -b, y: h, z: 0 }, WEISS, d, 1, 2);
-  kamera.linie(g, { x: b, y: 0, z: 0 }, { x: b, y: h, z: 0 }, WEISS, d, 1, 2);
-  kamera.langeLinie(g, { x: -b, y: h, z: 0 }, { x: b, y: h, z: 0 }, WEISS, d, 1, 1);
+  // Schatten der Latte auf dem Rasen (Sonne von oben links)
+  kamera.vieleck(
+    g,
+    [
+      { x: -b + 0.8, y: 0, z: -1.3 },
+      { x: b + 0.8, y: 0, z: -1.3 },
+      { x: b + 0.8, y: 0, z: -1.6 },
+      { x: -b + 0.8, y: 0, z: -1.6 },
+    ],
+    0x000000,
+    0.12,
+  );
+  for (const x of [-b, b]) {
+    kamera.linie(g, { x, y: 0, z: 0 }, { x, y: h, z: 0 }, 0xced4da, d, 1, 2);
+    kamera.linie(g, { x: x - d * 0.15, y: 0, z: 0 }, { x: x - d * 0.15, y: h, z: 0 }, WEISS, d * 0.65, 1, 1);
+  }
+  kamera.langeLinie(g, { x: -b, y: h, z: 0 }, { x: b, y: h, z: 0 }, 0xced4da, d, 1, 1);
+  kamera.langeLinie(g, { x: -b, y: h + d * 0.15, z: 0 }, { x: b, y: h + d * 0.15, z: 0 }, WEISS, d * 0.65, 1, 1);
 }
