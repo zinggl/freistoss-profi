@@ -40,3 +40,4 @@ Nach jedem Test hier aufschreiben (oder diktieren): Was ist gut? Was nervt? Was 
 - 2026-11-27 · Torwart soll realistischer springen, wieder runterfallen und aufstehen → Hechten, Fallen, Liegen, Aufstehen, zurück zur Mitte
 - 2026-11-27 · Nach meinem Schuss schiesst der Computer, ich bin Torwart mit Schieber + SPRINGEN → Modul 10
 - 2026-11-27 · Torwart: durch die Augen sehen, Blick immer zum Schützen, Gegner je nach Stufe, Spielmodus in der Werkstatt → erledigt
+- 2026-11-27 · Computer schiesst zu oft in die Mauer → Probeflug vor dem Schuss, Bogen über die Mauer (Wurfparabel), Wind eingerechnet; nur noch selten Mauer

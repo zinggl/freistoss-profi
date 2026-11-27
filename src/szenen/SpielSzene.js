@@ -320,7 +320,7 @@ export class SpielSzene extends Phaser.Scene {
   // ---------- Du bist im Tor ----------
 
   gegnerSchiesst() {
-    const schuss = gegnerSchuss(this.ball.pos, this.regeln, this.wind, this.gegner);
+    const schuss = gegnerSchuss(this.ball.pos, this.regeln, this.wind, this.gegner, this.mauer);
     this.ball.schiessen(schuss.v, schuss.seitwaerts);
     this.mauer.springen();
     this.zustand = 'fliegt';

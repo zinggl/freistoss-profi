@@ -2,7 +2,7 @@
 // Wer schiesst, hängt von der Stufe ab: unten Amateure, oben die grössten Stars.
 // Jeder Star schiesst mit seinen eigenen Stärken (Kraft, Kurve, Genauigkeit aus spieler.json).
 import { wert } from './werkstatt/werte.js';
-import { SCHWERKRAFT, BALL_RADIUS } from './ball.js';
+import { Ball, SCHWERKRAFT, BALL_RADIUS } from './ball.js';
 import profile from './config/spieler.json';
 import trikots from './config/trikots.json';
 
@@ -61,40 +61,89 @@ export function gegnerSpieler(regeln, ichName) {
 }
 
 // Wohin und wie schiesst der Computer?
-export function gegnerSchuss(ballPos, regeln, wind, gegner) {
+// Er rechnet vorher durch, ob der Ball in der Mauer landen würde. Wenn ja, schiesst er
+// mit mehr Bogen (langsamer und höher) über die Mauer – oder probiert eine andere Ecke.
+// Nur ab und zu (etwa jeder 12. Schuss) bleibt einer in der Mauer hängen, wie im echten Fussball.
+export function gegnerSchuss(ballPos, regeln, wind, gegner, mauer = null) {
   const n = regeln.nummer; // 0 = Anfänger … 9 = Unmöglich
-  const seite = Math.random() < 0.5 ? -1 : 1;
-  const insEck = Math.random() < Math.min(0.92, 0.25 + n * 0.07);
-  const ziel = {
-    x: insEck ? seite * (2.3 + Math.random() * 1.0) : (Math.random() * 2 - 1) * 2.2,
-    y: insEck ? (Math.random() < 0.5 ? 0.3 + Math.random() * 0.4 : 1.6 + Math.random() * 0.5) : 0.4 + Math.random() * 1.4,
+  const zielWahl = () => {
+    const seite = Math.random() < 0.5 ? -1 : 1;
+    const insEck = Math.random() < Math.min(0.92, 0.25 + n * 0.07);
+    const ziel = {
+      x: insEck ? seite * (2.3 + Math.random() * 1.0) : (Math.random() * 2 - 1) * 2.2,
+      y: insEck ? (Math.random() < 0.5 ? 0.3 + Math.random() * 0.4 : 1.6 + Math.random() * 0.5) : 0.4 + Math.random() * 1.4,
+    };
+    // Manchmal daneben – genaue Stars seltener, Amateure öfter
+    if (Math.random() < Math.max(0.03, 0.2 - n * 0.02) * gegner.genauigkeit) {
+      if (Math.random() < 0.5) ziel.x = seite * (4 + Math.random() * 1.5);
+      else ziel.y = 2.7 + Math.random() * 0.8;
+    }
+    return ziel;
   };
-  // Manchmal daneben – genaue Stars seltener, Amateure öfter
-  if (Math.random() < Math.max(0.03, 0.2 - n * 0.02) * gegner.genauigkeit) {
-    if (Math.random() < 0.5) ziel.x = seite * (4 + Math.random() * 1.5);
-    else ziel.y = 2.7 + Math.random() * 0.8;
-  }
+  const bogen = (Math.random() * 2 - 1) * Math.min(2.5, 0.3 + n * 0.25) * gegner.kurve;
+  const grundTempo = wert('schusskraft') * regeln.tempo * wert('gegnerKraft') * gegner.kraft;
 
-  const tempo = wert('schusskraft') * regeln.tempo * wert('gegnerKraft') * gegner.kraft;
+  let ziel = zielWahl();
+  let schuss = schussBerechnen(ballPos, ziel, grundTempo, bogen, wind);
+  const mauerErlaubt = Math.random() < 0.08; // selten darf er in die Mauer schiessen
+  if (mauer && mauer.anzahl > 0 && !mauerErlaubt) {
+    for (let versuch = 0; versuch < 8 && trifftMauer(ballPos, schuss, mauer); versuch++) {
+      if (versuch > 0) ziel = zielWahl(); // anderes Ziel probieren
+      // So schnell darf der Ball höchstens sein, damit er bei der Mauer hoch genug ist (Mathe: Wurfparabel)
+      const tempo = Math.min(grundTempo, hoechstesTempoUeberMauer(ballPos, ziel));
+      schuss = schussBerechnen(ballPos, ziel, tempo, bogen, wind);
+    }
+  }
+  return schuss;
+}
+
+// Wurfparabel: Bei der Mauer (9.15 m weit) muss der Ball über 2.4 m hoch sein.
+// Je langsamer der Schuss, desto höher der Bogen. Daraus rechnen wir das höchste Tempo aus.
+function hoechstesTempoUeberMauer(ballPos, ziel) {
+  const weite = Math.hypot(ziel.x - ballPos.x, ballPos.z);
+  const f = Math.min(0.9, 9.15 / weite); // so weit (Anteil) ist die Mauer auf dem Weg zum Tor
+  const hoehe = 2.4;
+  const y0 = BALL_RADIUS;
+  const noetig = hoehe - y0 - f * (ziel.y - y0);
+  if (noetig <= 0) return Infinity;
+  const zeitMin = Math.sqrt((2 * noetig) / (SCHWERKRAFT * f * (1 - f)));
+  return (weite / zeitMin) * 0.97;
+}
+
+function schussBerechnen(ballPos, ziel, tempo, bogen, wind) {
   const dx = ziel.x - ballPos.x;
   const dz = -ballPos.z;
   const weite = Math.hypot(dx, dz);
   const zeit = weite / tempo;
-
-  // Kurve: Bogen zur Seite (je höher die Stufe und je mehr Effet der Star hat, desto mehr)
-  const bogen = (Math.random() * 2 - 1) * Math.min(2.5, 0.3 + n * 0.25) * gegner.kurve;
   const rx = -dz / weite;
   const rz = dx / weite;
   const kurve = (8 * bogen) / (zeit * zeit);
-  const kx = -rx * kurve;
+  // Der Computer rechnet den Wind mit ein (wie ein Profi): seitliche Beschleunigung = Kurve + Wind
+  const kx = -rx * kurve + wind;
   const kz = -rz * kurve;
-
   return {
     v: {
       x: (dx - 0.5 * kx * zeit * zeit) / zeit,
       z: (dz - 0.5 * kz * zeit * zeit) / zeit,
       y: (ziel.y - BALL_RADIUS + 0.5 * SCHWERKRAFT * zeit * zeit) / zeit,
     },
-    seitwaerts: { x: kx + wind, z: kz },
+    seitwaerts: { x: kx, z: kz },
   };
+}
+
+// Probeflug: Würde dieser Schuss die Mauer treffen? (Auch wenn die Mauer hochspringt.)
+function trifftMauer(ballPos, schuss, mauer) {
+  const vorher = mauer.sprung;
+  let getroffen = false;
+  for (const sprung of [0, wert('mauerSprung')]) {
+    mauer.sprung = sprung;
+    const probe = new Ball();
+    probe.hinlegen({ x: ballPos.x, z: ballPos.z });
+    probe.hindernisse = [mauer];
+    probe.schiessen(schuss.v, schuss.seitwaerts);
+    for (let i = 0; i < 240 && probe.pos.z > 0.5 && !probe.mauerTreffer; i++) probe.update(1 / 60);
+    if (probe.mauerTreffer) getroffen = true;
+  }
+  mauer.sprung = vorher;
+  return getroffen;
 }
