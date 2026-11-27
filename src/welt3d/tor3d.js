@@ -8,6 +8,7 @@ export function baueTor(szene) {
   const weiss = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.1 });
   const r = 0.06;
 
+  const gestell = []; // Pfosten, Latte, Stützen – im Torwart-Modus ausgeblendet
   const stab = (a, c, radius, mat) => {
     const d = new THREE.Vector3().subVectors(c, a);
     const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, d.length(), 16), mat);
@@ -16,6 +17,7 @@ export function baueTor(szene) {
     m.castShadow = true;
     m.receiveShadow = true;
     szene.add(m);
+    gestell.push(m);
   };
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   stab(V(-b, 0, 0), V(-b, h + r, 0), r, weiss);
@@ -44,10 +46,11 @@ export function baueTor(szene) {
   const dach = flaeche(szene, [V(-b, h, 0), V(b, h, 0), V(b, hinten, -t), V(-b, hinten, -t)], netz(2 * b, t));
   // Seiten
   const seiten = [-b, b].map((s) => flaeche(szene, [V(s, 0, 0), V(s, 0, -t), V(s, hinten, -t), V(s, h, 0)], netz(t, h)));
-  // Im Torwart-Modus (Kamera hinter dem Tor) wird das ganze Netz ausgeblendet
+  // Im Torwart-Modus (Kamera hinter dem Tor) werden Netz und Torgestell ausgeblendet,
+  // damit nichts den Schützen verdeckt. Für den Ball sind sie trotzdem da (Physik).
   return {
     innenSicht(an) {
-      for (const n of [dach, rueckwand, ...seiten]) n.visible = !an;
+      for (const n of [dach, rueckwand, ...seiten, ...gestell]) n.visible = !an;
     },
   };
 }

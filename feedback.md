@@ -46,3 +46,4 @@ Nach jedem Test hier aufschreiben (oder diktieren): Was ist gut? Was nervt? Was 
 - 2026-11-27 · Kamera hinter dem Torwart, Netz nur in dieser Sicht ausgeblendet (Ball bleibt trotzdem im Netz) → erledigt
 - 2026-11-27 · Schwierigkeit schnell ändern → Stufen-Auswahl ◀ ▶ auf dem Startbildschirm
 - 2026-11-27 · Statt SPRINGEN: HOCHSPRINGEN (fliegende Parade) und HECHTEN (flach) → erledigt
+- 2026-11-27 · Torgestell verdeckt den Schützen → in der Torwart-Sicht ausgeblendet (Physik bleibt)
