@@ -12,8 +12,14 @@ Nach jedem eigenen Schuss schiesst der Computer, und man selbst ist der Torwart.
 - Computer: je höher die Stufe, desto öfter in die Ecken, härter und mit mehr Kurve; manchmal daneben
 - Parade = +5 Punkte (zählen für den Weltpokal), Gegentor = 0
 
+## Update 2026-11-27
+- Sicht durch die Augen des Torwarts (Körper versteckt, Handschuhe vor den Augen), Kamera folgt beim Laufen und Hechten
+- Blick immer auf den Schützen, nach dem Schuss auf den Ball (nicht steiler als ~18° nach oben)
+- Gegner je nach Stufe: Anfänger/Leicht = Amateur, Mittel bis Champion = Stars, ab Weltklasse Messi/Ronaldo (mit eigenen Stärken)
+- Computer-Torwart (wenn du schiesst) schaut zum Ball
+
 ## Werkstatt (Gruppe Torwart-Modus)
-Ein/Aus, Punkte für Parade, Schusskraft des Computers, dein Hechtsprung, dein Torwart-Tempo
+Spielmodus (abwechselnd / nur schiessen / nur Torwart), Punkte für Parade, Schusskraft des Computers, dein Hechtsprung, dein Torwart-Tempo
 
 ## Fertig, wenn …
 - [x] Abwechselnd schiessen und halten

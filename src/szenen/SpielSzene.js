@@ -39,7 +39,8 @@ export class SpielSzene extends Phaser.Scene {
     this.welt3d = holeWelt3d();
     this.welt3d.zeigen(true);
     this.schuetze = new Schuetze(); // dein Spieler im Ländertrikot (oder der Computer-Gegner)
-    this.modus = 'schiessen'; // oder 'halten'
+    // Spielmodus aus der Werkstatt: abwechselnd, nur schiessen oder nur Torwart
+    this.modus = wert('spielModus') === 'nur Torwart' ? 'halten' : 'schiessen';
     this.schieberWert = 0;
     this.input.addPointer(2); // Schieber und SPRINGEN gleichzeitig drücken
     this.strich = this.add.graphics().setDepth(4);
@@ -90,7 +91,8 @@ export class SpielSzene extends Phaser.Scene {
     if (this.modus === 'halten') {
       // Du bist im Tor, der Computer schiesst
       this.torwart = new Torwart(this.ort, { reaktion: 0, reichweite: wert('meinTorwartReichweite'), tempo: wert('meinTorwartTempo') }, { manuell: true });
-      this.gegner = gegnerSpieler();
+      this.gegner = gegnerSpieler(this.regeln, aktuellerSpieler().name); // je nach Stufe ein Amateur oder ein Star
+      this.blickZiel = null;
       this.schuetze.aufstellen(this.ort, this.gegner);
       this.zustand = 'gegnerWartet';
       this.warteRest = 2.8;
@@ -108,21 +110,26 @@ export class SpielSzene extends Phaser.Scene {
     this.steuerungZeigen(this.modus === 'halten');
     this.weltNeuMalen();
     this.hudAktualisieren();
+    // Meldungen im Torwart-Modus etwas tiefer, damit sie den Schützen nicht verdecken
+    this.meldung.setY(this.scale.height * (this.modus === 'halten' ? 0.74 : 0.55));
     if (this.modus === 'halten') this.melden('🧤 Du bist im Tor!\nSchieber = links/rechts · SPRINGEN = hechten');
   }
 
   // Nächste Runde: abwechselnd schiessen und halten
   naechsteRunde() {
-    this.modus = wert('torwartModus') && this.modus === 'schiessen' ? 'halten' : 'schiessen';
+    const spielModus = wert('spielModus');
+    if (spielModus === 'nur schiessen') this.modus = 'schiessen';
+    else if (spielModus === 'nur Torwart') this.modus = 'halten';
+    else this.modus = this.modus === 'schiessen' ? 'halten' : 'schiessen';
     this.neuerFreistoss();
   }
 
   weltNeuMalen() {
     const { width, height } = this.scale;
-    if (this.modus === 'halten') this.kamera.torwartSicht(this.ort, width, height);
+    if (this.modus === 'halten') this.augenKamera(1);
     else this.kamera.ausrichten(this.ort, width, height);
     this.welt3d.kameraSync(this.kamera, width, height);
-    this.welt3d.torwartSicht(this.modus === 'halten');
+    this.welt3d.torwartSicht(this.modus === 'halten', true);
     this.welt3dAufstellen();
   }
 
@@ -299,6 +306,12 @@ export class SpielSzene extends Phaser.Scene {
       this.ball.update(dt);
     }
 
+    // Torwart-Modus: Kamera folgt jedes Bild den Augen vom Torwart
+    if (this.modus === 'halten' && this.torwart) {
+      this.augenKamera(Math.min(1, dt * 7));
+      this.welt3d.kameraSync(this.kamera, this.scale.width, this.scale.height);
+    }
+
     // 3D-Welt: alles an seinen Platz und zeichnen (Vorne/Hinten macht die 3D-Grafik selbst)
     this.welt3d.aktualisieren({ ball: this.ball, mauer: this.mauer, torwart: this.torwart, schuetze: this.schuetze }, dt);
     this.welt3d.render();
@@ -307,7 +320,7 @@ export class SpielSzene extends Phaser.Scene {
   // ---------- Du bist im Tor ----------
 
   gegnerSchiesst() {
-    const schuss = gegnerSchuss(this.ball.pos, this.regeln, this.wind);
+    const schuss = gegnerSchuss(this.ball.pos, this.regeln, this.wind, this.gegner);
     this.ball.schiessen(schuss.v, schuss.seitwaerts);
     this.mauer.springen();
     this.zustand = 'fliegt';
@@ -336,6 +349,30 @@ export class SpielSzene extends Phaser.Scene {
       this.ereignisGemeldet = true;
       this.melden('Deine Mauer hält! 🧱');
     }
+  }
+
+  // Kamera in den Augen des Torwarts. Er schaut zum Schützen, nach dem Schuss zum Ball.
+  augenKamera(weich) {
+    const { width, height } = this.scale;
+    const { kopf } = this.torwart.figur();
+    const auge = { x: kopf.x, y: Math.max(0.45, kopf.y + 0.03), z: kopf.z + 0.1 };
+    let ziel;
+    if (this.zustand === 'gegnerWartet' || this.zustand === 'anlauf') {
+      const { ort } = this.schuetze.haltung();
+      ziel = { x: (ort.x + this.ball.pos.x) / 2, y: 0.9, z: (ort.z + this.ball.pos.z) / 2 };
+    } else {
+      ziel = { ...this.ball.pos };
+    }
+    // Nicht zu steil nach oben schauen (sonst sieht man nur Himmel): höchstens etwa 18°
+    const weg = Math.hypot(ziel.x - auge.x, ziel.z - auge.z);
+    ziel.y = Math.min(ziel.y, auge.y + weg * 0.32);
+    if (!this.blickZiel || weich >= 1) this.blickZiel = ziel;
+    else {
+      this.blickZiel.x += (ziel.x - this.blickZiel.x) * weich;
+      this.blickZiel.y += (ziel.y - this.blickZiel.y) * weich;
+      this.blickZiel.z += (ziel.z - this.blickZiel.z) * weich;
+    }
+    this.kamera.torwartAugen(auge, this.blickZiel, width, height);
   }
 
   // Bildschirm-Rechts ist in der Welt links oder rechts? (Die Kamera schaut vom Tor aufs Feld.)
@@ -560,7 +597,7 @@ export class SpielSzene extends Phaser.Scene {
     this.stufeText.setText(`Stufe: ${this.regeln.name}`);
     const spieler = aktuellerSpieler();
     if (this.modus === 'halten') {
-      this.spielerText.setText(`🧤 Du bist im Tor – halte den Freistoss!`);
+      this.spielerText.setText(`🧤 Du bist im Tor – ${this.gegner?.name ?? 'der Gegner'} schiesst!`);
       this.hinweis.setAlpha(0);
     } else {
       this.spielerText.setText(`🎽 ${spieler.name} · ${spieler.nummer} · ${spieler.spezial}`);

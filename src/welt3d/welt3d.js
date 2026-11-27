@@ -96,9 +96,27 @@ class Welt3D {
     this.zeigen(false);
   }
 
-  // Kamera steht im Tor (Torwart-Modus): Netzdach ausblenden
-  torwartSicht(an) {
+  // Kamera steht im Tor (Torwart-Modus): Netzdach ausblenden.
+  // augen = true: Kamera im Kopf vom Torwart → seinen Körper verstecken, nur Handschuhe zeigen.
+  torwartSicht(an, augen = false) {
     this.tor.innenSicht(an);
+    this.torwartAugen = an && augen;
+    if (!this.handschuhe) {
+      const mat = new THREE.MeshStandardMaterial({ color: 0xf8f9fa, roughness: 0.6 });
+      const akzent = new THREE.MeshStandardMaterial({ color: 0xe03131, roughness: 0.6 });
+      this.handschuhe = [0, 1].map(() => {
+        const g = new THREE.Group();
+        const hand = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.17, 0.06), mat);
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.04, 0.065), akzent);
+        band.position.y = -0.07;
+        const daumen = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.05), mat);
+        daumen.position.set(0.07, -0.02, 0);
+        g.add(hand, band, daumen);
+        this.szene.add(g);
+        return g;
+      });
+    }
+    for (const h of this.handschuhe) h.visible = this.torwartAugen;
   }
 
   zeigen(an) {
@@ -210,7 +228,26 @@ class Welt3D {
     if (torwart && this.torwart) {
       this.torwart.farbe(wert('torwartFarbe'));
       const { fuss, kopf } = torwart.figur();
-      this.torwart.setze(gelenkeAusAchse(fuss, kopf, { x: 0, y: 0, z: 1 }, { armeHoch: true }));
+      // Der Torwart schaut immer zum Ball (bzw. zum Schützen am Ball)
+      const blick = { x: ball.pos.x - kopf.x, y: 0, z: Math.max(1, ball.pos.z - kopf.z) };
+      const j = gelenkeAusAchse(fuss, kopf, blick, { armeHoch: true });
+      this.torwart.setze(j);
+      this.torwart.wurzel.visible = !this.torwartAugen && !this.feier.aktiv;
+      if (this.torwartAugen) {
+        // Handschuhe vor den Augen (unten links und rechts im Bild), Handflächen nach vorne
+        const k = this.kamera;
+        const vor = new THREE.Vector3(0, 0, -1).applyQuaternion(k.quaternion);
+        const rechts = new THREE.Vector3(1, 0, 0).applyQuaternion(k.quaternion);
+        const oben = new THREE.Vector3(0, 1, 0).applyQuaternion(k.quaternion);
+        const atmen = Math.sin(performance.now() / 400) * 0.01;
+        this.handschuhe.forEach((g, i) => {
+          const seite = i === 0 ? -1 : 1;
+          g.position.copy(k.position).addScaledVector(vor, 0.8).addScaledVector(rechts, seite * 0.36).addScaledVector(oben, -0.3 + atmen);
+          g.quaternion.copy(k.quaternion);
+          g.rotateZ(-seite * 0.3);
+          g.scale.set(seite * 0.75, 0.75, 0.75);
+        });
+      }
     }
   }
 

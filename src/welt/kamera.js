@@ -44,6 +44,17 @@ export class Kamera {
     this.cy = hoehe * 0.4;
   }
 
+  // Durch die Augen des Torwarts: Kamera im Kopf, Blick auf ein Ziel (Schütze oder Ball)
+  torwartAugen(auge, ziel, breite, hoehe) {
+    this.pos = { ...auge };
+    this.vor = norm(minus(ziel, this.pos));
+    this.rechts = norm(kreuz(this.vor, { x: 0, y: 1, z: 0 }));
+    this.oben = kreuz(this.rechts, this.vor);
+    this.f = hoehe * 1.0;
+    this.cx = breite / 2;
+    this.cy = hoehe * 0.46;
+  }
+
   // Weltpunkt → Kamera-Koordinaten (z = Tiefe vor der Kamera)
   inKamera(p) {
     const d = minus(p, this.pos);
