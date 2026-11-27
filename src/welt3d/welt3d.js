@@ -85,6 +85,12 @@ class Welt3D {
     this.rasen = baueRasen(szene, wert('rasenfarbe'));
     this.stadion = baueStadion(szene);
     this.tor = baueTor(szene);
+    // Das Tor auf der anderen Seite vom Spielfeld (105 m weiter, schaut zu uns)
+    const fernesTor = new THREE.Group();
+    baueTor(fernesTor);
+    fernesTor.position.z = 105;
+    fernesTor.rotation.y = Math.PI;
+    szene.add(fernesTor);
     this.ball = new Ball3D(szene);
 
     this.schuetze = new Mensch3D(szene);
@@ -99,7 +105,7 @@ class Welt3D {
   // Kamera steht im Tor (Torwart-Modus): Netzdach ausblenden.
   // augen = true: Kamera im Kopf vom Torwart → seinen Körper verstecken, nur Handschuhe zeigen.
   torwartSicht(an, augen = false) {
-    this.tor.innenSicht(an);
+    // Tor und Netz bleiben immer sichtbar (sieht echter aus)
     this.torwartAugen = an && augen;
     if (!this.handschuhe) {
       const mat = new THREE.MeshStandardMaterial({ color: 0xf8f9fa, roughness: 0.6 });

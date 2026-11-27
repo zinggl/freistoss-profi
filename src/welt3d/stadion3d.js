@@ -21,8 +21,12 @@ export function baueStadion(szene) {
   baueTribuene(szene, { laenge: 112, ort: [0, -12], drehung: Math.PI, zufall, fanBlock: true });
   baueTribuene(szene, { laenge: 134, ort: [-47, 52], drehung: -Math.PI / 2, zufall });
   baueTribuene(szene, { laenge: 134, ort: [47, 52], drehung: Math.PI / 2, zufall });
+  // Tribüne gegenüber (hinter dem anderen Tor) – etwas weniger dicht, damit das iPad flüssig bleibt
+  baueTribuene(szene, { laenge: 112, ort: [0, 117], drehung: 0, zufall, abstand: 1.0 });
   baueEcke(szene, -47, -12);
   baueEcke(szene, 47, -12);
+  baueEcke(szene, -47, 117, 1);
+  baueEcke(szene, 47, 117, 1);
 
   baueBanden(szene);
   for (const [x, z] of [
@@ -47,7 +51,7 @@ export function baueStadion(szene) {
   };
 }
 
-function baueTribuene(szene, { laenge, ort, drehung, zufall, fanBlock = false }) {
+function baueTribuene(szene, { laenge, ort, drehung, zufall, fanBlock = false, abstand = 0.78 }) {
   const g = new THREE.Group();
   g.position.set(ort[0], 0, ort[1]);
   g.rotation.y = drehung;
@@ -97,7 +101,7 @@ function baueTribuene(szene, { laenge, ort, drehung, zufall, fanBlock = false })
     const reihen = Math.round(Math.hypot(dy, dz) / 0.85);
     for (let r = 0; r < reihen; r++) {
       const a = (r + 0.5) / reihen;
-      for (let x = -laenge / 2 + 0.4; x < laenge / 2; x += 0.78) {
+      for (let x = -laenge / 2 + 0.4; x < laenge / 2; x += abstand) {
         if (zufall() < 0.12) continue; // ein paar leere Plätze
         plaetze.push({ x: x + (zufall() - 0.5) * 0.25, y: rang.y1 + dy * a, z: rang.z1 + dz * a, fan: fanBlock && rang === UNTEN && Math.abs(x) < 18 });
       }
@@ -137,9 +141,9 @@ function baueTribuene(szene, { laenge, ort, drehung, zufall, fanBlock = false })
   }
 }
 
-function baueEcke(szene, x, z) {
+function baueEcke(szene, x, z, richtung = -1) {
   // Eckblock zwischen zwei Tribünen (damit keine Lücke bleibt)
-  const ecke = kasten(14, 30, 14, x + Math.sign(x) * 10, 15, z - 12, BETON);
+  const ecke = kasten(14, 30, 14, x + Math.sign(x) * 10, 15, z + richtung * 12, BETON);
   szene.add(ecke);
 }
 
@@ -166,7 +170,8 @@ function baueBanden(szene) {
     szene.add(b);
   };
   for (let x = -40; x < 40; x += 10) bande(10, x + 5, -5, 0); // hinter dem Tor
-  for (let z = -2; z < 64; z += 10) {
+  for (let x = -40; x < 40; x += 10) bande(10, x + 5, 110, Math.PI); // hinter dem anderen Tor
+  for (let z = -2; z < 108; z += 10) {
     bande(10, -38, z + 5, Math.PI / 2);
     bande(10, 38, z + 5, -Math.PI / 2);
   }

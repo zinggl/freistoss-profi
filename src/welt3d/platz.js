@@ -5,8 +5,8 @@ import * as THREE from 'three';
 const X_MIN = -42;
 const X_MAX = 42;
 const Z_MIN = -10;
-const Z_MAX = 66;
-const PIXEL_PRO_METER = 24;
+const Z_MAX = 115; // ganzes Spielfeld bis hinter das andere Tor (Feld ist 105 m lang)
+const PIXEL_PRO_METER = 20;
 
 export function baueRasen(szene, farbe) {
   const breiteM = X_MAX - X_MIN;
@@ -89,6 +89,11 @@ function maleRasen(leinwand, farbeText) {
   fleck.addColorStop(1, 'rgba(120, 100, 60, 0)');
   g.fillStyle = fleck;
   g.fillRect(px(-5), pz(-2), 10 * S, 8 * S);
+  const fleck2 = g.createRadialGradient(px(0), pz(103.5), 0, px(0), pz(103.5), 3.5 * S);
+  fleck2.addColorStop(0, 'rgba(120, 100, 60, 0.3)');
+  fleck2.addColorStop(1, 'rgba(120, 100, 60, 0)');
+  g.fillStyle = fleck2;
+  g.fillRect(px(-5), pz(99), 10 * S, 8 * S);
 
   // ---------- Weisse Linien (12 cm breit) ----------
   g.strokeStyle = 'rgba(250, 250, 250, 0.93)';
@@ -104,25 +109,41 @@ function maleRasen(leinwand, farbeText) {
     g.arc(px(x), pz(z), r * S, von, bis);
     g.stroke();
   };
-  linie(-34, 0, 34, 0); // Torlinie
-  linie(-34, 0, -34, Z_MAX); // Seitenlinien
-  linie(34, 0, 34, Z_MAX);
-  linie(-34, 52.5, 34, 52.5); // Mittellinie
-  bogen(0, 52.5, 9.15, 0, Math.PI * 2); // Mittelkreis
-  linie(-20.16, 0, -20.16, 16.5); // Strafraum
-  linie(-20.16, 16.5, 20.16, 16.5);
-  linie(20.16, 16.5, 20.16, 0);
-  linie(-9.16, 0, -9.16, 5.5); // Torraum
-  linie(-9.16, 5.5, 9.16, 5.5);
-  linie(9.16, 5.5, 9.16, 0);
-  const w = Math.acos(5.5 / 9.15); // Halbkreis vor dem Strafraum
-  bogen(0, 11, 9.15, Math.PI / 2 - w, Math.PI / 2 + w);
-  bogen(-34, 0, 1, 0, Math.PI / 2); // Eckviertelkreise
-  bogen(34, 0, 1, Math.PI / 2, Math.PI);
+  const LAENGE = 105;
+  linie(-34, 0, -34, LAENGE); // Seitenlinien
+  linie(34, 0, 34, LAENGE);
+  linie(-34, LAENGE / 2, 34, LAENGE / 2); // Mittellinie
+  bogen(0, LAENGE / 2, 9.15, 0, Math.PI * 2); // Mittelkreis
+  // Beide Spielfeld-Hälften: r = +1 (unser Tor bei z = 0), r = -1 (anderes Tor bei z = 105)
+  for (const [z0, r] of [
+    [0, 1],
+    [LAENGE, -1],
+  ]) {
+    const Z = (d) => z0 + r * d;
+    linie(-34, z0, 34, z0); // Torlinie
+    linie(-20.16, Z(0), -20.16, Z(16.5)); // Strafraum
+    linie(-20.16, Z(16.5), 20.16, Z(16.5));
+    linie(20.16, Z(16.5), 20.16, Z(0));
+    linie(-9.16, Z(0), -9.16, Z(5.5)); // Torraum
+    linie(-9.16, Z(5.5), 9.16, Z(5.5));
+    linie(9.16, Z(5.5), 9.16, Z(0));
+    const w = Math.acos(5.5 / 9.15); // Halbkreis vor dem Strafraum
+    const mitte = r > 0 ? Math.PI / 2 : -Math.PI / 2;
+    bogen(0, Z(11), 9.15, mitte - w, mitte + w);
+    // Eckviertelkreise
+    if (r > 0) {
+      bogen(-34, z0, 1, 0, Math.PI / 2);
+      bogen(34, z0, 1, Math.PI / 2, Math.PI);
+    } else {
+      bogen(-34, z0, 1, -Math.PI / 2, 0);
+      bogen(34, z0, 1, Math.PI, Math.PI * 1.5);
+    }
+  }
   g.fillStyle = 'rgba(250, 250, 250, 0.93)';
   for (const [x, z] of [
     [0, 11],
     [0, 52.5],
+    [0, 94],
   ]) {
     g.beginPath();
     g.arc(px(x), pz(z), 0.15 * S, 0, Math.PI * 2);

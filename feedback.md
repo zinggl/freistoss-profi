@@ -47,3 +47,4 @@ Nach jedem Test hier aufschreiben (oder diktieren): Was ist gut? Was nervt? Was 
 - 2026-11-27 · Schwierigkeit schnell ändern → Stufen-Auswahl ◀ ▶ auf dem Startbildschirm
 - 2026-11-27 · Statt SPRINGEN: HOCHSPRINGEN (fliegende Parade) und HECHTEN (flach) → erledigt
 - 2026-11-27 · Torgestell verdeckt den Schützen → in der Torwart-Sicht ausgeblendet (Physik bleibt)
+- 2026-11-27 · Tor + Netz in der Torwart-Sicht doch wieder zeigen; gegenüber auch ein Tor und eine Tribüne → ganzes Spielfeld (105 m) mit Linien, zweites Tor, vierte Tribüne, Banden rundum
