@@ -13,7 +13,7 @@
       "Maradona",
       "Lautaro Martínez"
     ],
-    "wert": "Lamine Yamal"
+    "wert": "Messi"
   },
   "spielerUnterschied": {
     "name": "Wie stark sich die Spieler unterscheiden",
@@ -21,7 +21,7 @@
     "min": 0,
     "max": 2,
     "schritt": 0.1,
-    "wert": 1
+    "wert": 1.2
   },
   "rasenfarbe": {
     "gruppe": "Aussehen",
@@ -46,7 +46,7 @@
     "min": 5,
     "max": 45,
     "schritt": 1,
-    "wert": 10
+    "wert": 33
   },
   "zielHilfe": {
     "name": "Zielhilfe, wenn der Strich knapp neben dem Tor endet",
@@ -54,7 +54,7 @@
     "min": 0,
     "max": 1,
     "schritt": 0.05,
-    "wert": 0.6
+    "wert": 0.2
   },
   "abweichungMm": {
     "name": "Ball landet so viele mm neben dem Strich-Ende",
@@ -62,7 +62,7 @@
     "min": 0,
     "max": 5,
     "schritt": 0.5,
-    "wert": 1.5
+    "wert": 3.5
   },
   "wartezeit": {
     "name": "Wartezeit bis Abflug (s)",
@@ -70,7 +70,7 @@
     "min": 0,
     "max": 5,
     "schritt": 0.5,
-    "wert": 5
+    "wert": 1
   },
   "kurve": {
     "name": "Kurve vom Strich (1 = genau wie der Strich)",
@@ -96,7 +96,7 @@
       "legende",
       "unmöglich"
     ],
-    "wert": "mittel"
+    "wert": "unmöglich"
   },
   "tempoProStufe": {
     "name": "Mehr Tempo pro Stufe (%)",
@@ -267,7 +267,7 @@
       "nur schiessen",
       "nur Torwart"
     ],
-    "wert": "abwechselnd"
+    "wert": "nur Torwart"
   },
   "punkteParade": {
     "name": "Punkte für eine Parade",
@@ -278,12 +278,12 @@
     "wert": 5
   },
   "gegnerKraft": {
-    "name": "So hart schiesst der Computer (×)",
+    "name": "Schusstempo vom Computer (m/s)",
     "typ": "zahl",
-    "min": 0.6,
-    "max": 2.5,
-    "schritt": 0.05,
-    "wert": 1.6
+    "min": 8,
+    "max": 30,
+    "schritt": 1,
+    "wert": 17
   },
   "meinTorwartReichweite": {
     "name": "Dein Hechtsprung (m)",

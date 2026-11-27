@@ -42,3 +42,4 @@ Nach jedem Test hier aufschreiben (oder diktieren): Was ist gut? Was nervt? Was 
 - 2026-11-27 · Torwart: durch die Augen sehen, Blick immer zum Schützen, Gegner je nach Stufe, Spielmodus in der Werkstatt → erledigt
 - 2026-11-27 · Computer schiesst zu oft in die Mauer → Probeflug vor dem Schuss, Bogen über die Mauer (Wurfparabel), Wind eingerechnet; nur noch selten Mauer
 - 2026-11-27 · Auswahl nur Schiessen / nur Torwart / beides → drei Knöpfe direkt auf dem Startbildschirm
+- 2026-11-27 · Bei Unmöglich soll Messi schiessen, leichte Stufen = einfachere Computer-Schüsse → Unmöglich = immer Messi; Tempo, Ecken und Kurve steigen mit der Stufe

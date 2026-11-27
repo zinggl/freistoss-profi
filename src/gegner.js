@@ -19,7 +19,7 @@ const STARS_PRO_STUFE = [
   ['Messi', 'Ronaldo', 'Pelé'], // Weltklasse
   ['Messi', 'Ronaldo'], // Superstar
   ['Messi', 'Ronaldo'], // Legende
-  ['Messi', 'Ronaldo'], // Unmöglich
+  ['Messi'], // Unmöglich: immer Messi!
 ];
 
 // Der Gegner-Spieler für diese Stufe (nie der gleiche wie du, wenn es eine Auswahl gibt)
@@ -37,12 +37,13 @@ export function gegnerSpieler(regeln, ichName) {
       haare: '#3b2a1a',
       frisur: Math.random() < 0.5 ? 'kurz' : 'scheitel',
       trikot: { trikot: farbe, streifen: null, hose: '#ffffff', stutzen: farbe, schuhe: '#111111', schrift: '#ffffff' },
-      kraft: 0.85,
+      kraft: 0.9,
       kurve: 0.6,
-      genauigkeit: 1.4,
+      genauigkeit: 1.0,
     };
   }
-  const auswahl = stars.filter((n) => n !== ichName);
+  // Nicht gegen dich selbst – ausser bei «Unmöglich», da kommt immer Messi
+  const auswahl = stars.length === 1 ? stars : stars.filter((n) => n !== ichName);
   const name = (auswahl.length ? auswahl : stars)[Math.floor(Math.random() * (auswahl.length || stars.length))];
   const p = profile[name];
   return {
@@ -66,22 +67,27 @@ export function gegnerSpieler(regeln, ichName) {
 // Nur ab und zu (etwa jeder 12. Schuss) bleibt einer in der Mauer hängen, wie im echten Fussball.
 export function gegnerSchuss(ballPos, regeln, wind, gegner, mauer = null) {
   const n = regeln.nummer; // 0 = Anfänger … 9 = Unmöglich
+  // Je leichter die Stufe, desto einfacher die Schüsse:
+  //   Anfänger: selten ins Eck, sonst nah beim Torwart, langsam, fast gerade
+  //   Unmöglich: fast immer ins Eck, scharf, viel Kurve
   const zielWahl = () => {
     const seite = Math.random() < 0.5 ? -1 : 1;
-    const insEck = Math.random() < Math.min(0.92, 0.25 + n * 0.07);
+    const insEck = Math.random() < Math.min(0.92, 0.1 + n * 0.09);
+    const breite = 0.7 + n * 0.17; // so weit neben die Mitte zielt er, wenn nicht ins Eck
     const ziel = {
-      x: insEck ? seite * (2.3 + Math.random() * 1.0) : (Math.random() * 2 - 1) * 2.2,
-      y: insEck ? (Math.random() < 0.5 ? 0.3 + Math.random() * 0.4 : 1.6 + Math.random() * 0.5) : 0.4 + Math.random() * 1.4,
+      x: insEck ? seite * (2.3 + Math.random() * 1.0) : (Math.random() * 2 - 1) * breite,
+      y: insEck ? (Math.random() < 0.5 ? 0.3 + Math.random() * 0.4 : 1.6 + Math.random() * 0.5) : 0.6 + Math.random() * (0.6 + n * 0.08),
     };
     // Manchmal daneben – genaue Stars seltener, Amateure öfter
-    if (Math.random() < Math.max(0.03, 0.2 - n * 0.02) * gegner.genauigkeit) {
+    if (Math.random() < Math.max(0.03, 0.12 - n * 0.01) * gegner.genauigkeit) {
       if (Math.random() < 0.5) ziel.x = seite * (4 + Math.random() * 1.5);
       else ziel.y = 2.7 + Math.random() * 0.8;
     }
     return ziel;
   };
-  const bogen = (Math.random() * 2 - 1) * Math.min(2.5, 0.3 + n * 0.25) * gegner.kurve;
-  const grundTempo = wert('schusskraft') * regeln.tempo * wert('gegnerKraft') * gegner.kraft;
+  const bogen = (Math.random() * 2 - 1) * Math.min(2.5, 0.05 + n * 0.27) * gegner.kurve;
+  const stufenTempo = 0.95 + n * 0.05; // Anfänger 0.95 … Unmöglich 1.4
+  const grundTempo = wert('gegnerKraft') * stufenTempo * gegner.kraft; // m/s (waagrecht)
 
   let ziel = zielWahl();
   let schuss = schussBerechnen(ballPos, ziel, grundTempo, bogen, wind);
