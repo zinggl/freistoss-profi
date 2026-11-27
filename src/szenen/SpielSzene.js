@@ -1,5 +1,7 @@
 // Das Spielfeld: Freistoss aus Spielersicht.
-// Ablauf: bereit → wischt → wartet (Countdown) → fliegt → vorbei → neuer Freistoss
+// Ablauf (du schiesst):  bereit → wischt → wartet (Countdown) → anlauf → fliegt → vorbei
+// Ablauf (du hältst):     gegnerWartet → anlauf → fliegt → vorbei   (Torwart mit Schieber + SPRINGEN)
+// Danach wird abgewechselt, wenn der Torwart-Modus in der Werkstatt eingeschaltet ist.
 import Phaser from 'phaser';
 import { wert, beiAenderung } from '../werkstatt/werte.js';
 import { werkstattWiederOeffnenFallsNoetig } from '../werkstatt/werkstatt.js';
@@ -17,6 +19,7 @@ import { Torwart } from '../torwart.js';
 import { aktuellerSpieler } from '../spieler.js';
 import { Schuetze } from '../schuetze.js';
 import { spielstandLaden, spielstandSpeichern } from '../spielstand.js';
+import { gegnerSpieler, gegnerSchuss } from '../gegner.js';
 
 const SCHRIFT = 'system-ui, -apple-system, sans-serif';
 
@@ -35,7 +38,10 @@ export class SpielSzene extends Phaser.Scene {
     // Phaser zeigt nur noch Strich, Countdown, Punkte und Texte.
     this.welt3d = holeWelt3d();
     this.welt3d.zeigen(true);
-    this.schuetze = new Schuetze(); // dein Spieler im Ländertrikot
+    this.schuetze = new Schuetze(); // dein Spieler im Ländertrikot (oder der Computer-Gegner)
+    this.modus = 'schiessen'; // oder 'halten'
+    this.schieberWert = 0;
+    this.input.addPointer(2); // Schieber und SPRINGEN gleichzeitig drücken
     this.strich = this.add.graphics().setDepth(4);
     this.countdown = this.add.graphics().setDepth(4);
 
@@ -78,30 +84,56 @@ export class SpielSzene extends Phaser.Scene {
     this.regeln = aktuelleRegeln();
     // Wind: zufällige Richtung, zufällige Stärke (bis zum Maximum der Stufe)
     this.wind = this.regeln.wind * (0.5 + Math.random() * 0.5) * (Math.random() < 0.5 ? -1 : 1);
-    this.zustand = 'bereit';
     this.torGezaehlt = false;
     this.ereignisGemeldet = false;
-    // Mauer und (je nach Stufe) Torwart aufstellen
     this.mauer = new Mauer(this.ort, this.regeln.mauerSpieler);
-    this.torwart = this.regeln.torwart ? new Torwart(this.ort, this.regeln.torwart) : null;
+    if (this.modus === 'halten') {
+      // Du bist im Tor, der Computer schiesst
+      this.torwart = new Torwart(this.ort, { reaktion: 0, reichweite: wert('meinTorwartReichweite'), tempo: wert('meinTorwartTempo') }, { manuell: true });
+      this.gegner = gegnerSpieler();
+      this.schuetze.aufstellen(this.ort, this.gegner);
+      this.zustand = 'gegnerWartet';
+      this.warteRest = 2.8;
+      this.schieberSetzenWert(0);
+    } else {
+      // Du schiesst; Torwart je nach Stufe
+      this.torwart = this.regeln.torwart ? new Torwart(this.ort, this.regeln.torwart) : null;
+      this.schuetze.aufstellen(this.ort, aktuellerSpieler());
+      this.zustand = 'bereit';
+    }
     this.ball.hindernisse = [this.mauer, this.torwart].filter(Boolean);
-    this.schuetze.aufstellen(this.ort, aktuellerSpieler());
     this.wischen.leeren(this.strich);
     this.strich.setDepth(4); // beim Wischen liegt der Strich zuoberst
     this.countdown.clear();
+    this.steuerungZeigen(this.modus === 'halten');
     this.weltNeuMalen();
     this.hudAktualisieren();
+    if (this.modus === 'halten') this.melden('🧤 Du bist im Tor!\nSchieber = links/rechts · SPRINGEN = hechten');
+  }
+
+  // Nächste Runde: abwechselnd schiessen und halten
+  naechsteRunde() {
+    this.modus = wert('torwartModus') && this.modus === 'schiessen' ? 'halten' : 'schiessen';
+    this.neuerFreistoss();
   }
 
   weltNeuMalen() {
     const { width, height } = this.scale;
-    this.kamera.ausrichten(this.ort, width, height);
+    if (this.modus === 'halten') this.kamera.torwartSicht(this.ort, width, height);
+    else this.kamera.ausrichten(this.ort, width, height);
     this.welt3d.kameraSync(this.kamera, width, height);
+    this.welt3d.torwartSicht(this.modus === 'halten');
     this.welt3dAufstellen();
   }
 
   welt3dAufstellen() {
-    this.welt3d.freistossAufbauen({ mauer: this.mauer, torwart: this.torwart, spieler: aktuellerSpieler() });
+    const ich = aktuellerSpieler();
+    if (this.modus === 'halten') {
+      // Gegner schiesst, die Mauer ist DEIN Team (im Ländertrikot), du bist der Torwart
+      this.welt3d.freistossAufbauen({ mauer: this.mauer, torwart: this.torwart, spieler: this.gegner, mauerKit: { ...ich.trikot }, torwartName: ich.rueckenName });
+    } else {
+      this.welt3d.freistossAufbauen({ mauer: this.mauer, torwart: this.torwart, spieler: ich });
+    }
   }
 
   groesseGeaendert() {
@@ -152,7 +184,7 @@ export class SpielSzene extends Phaser.Scene {
         alpha: 1,
         duration: 200,
         yoyo: true,
-        onYoyo: () => (this.pokalFaellig ? this.feierStarten() : this.neuerFreistoss()),
+        onYoyo: () => (this.pokalFaellig ? this.feierStarten() : this.naechsteRunde()),
       });
     });
   }
@@ -224,11 +256,18 @@ export class SpielSzene extends Phaser.Scene {
       return;
     }
 
+    if (this.modus === 'halten' && this.torwart) this.torwart.zielX = this.schieberWert * 3.3 * this.seitenVorzeichen();
     this.mauer.update(dt);
     this.schuetze.update(dt);
     this.torwart?.update(dt);
 
-    if (this.zustand === 'wartet') {
+    if (this.zustand === 'gegnerWartet') {
+      this.warteRest -= dt;
+      if (this.warteRest <= 0) {
+        this.zustand = 'anlauf';
+        this.schuetze.anlaufen(() => this.gegnerSchiesst());
+      }
+    } else if (this.zustand === 'wartet') {
       this.warteRest -= dt;
       this.countdownZeichnen();
       if (this.warteRest <= 0) {
@@ -240,15 +279,22 @@ export class SpielSzene extends Phaser.Scene {
     } else if (this.zustand === 'fliegt') {
       this.ball.update(dt);
       this.flugZeit += dt;
-      if (this.ball.imTor && !this.torGezaehlt) this.torJubel();
-      if (!this.ereignisGemeldet && this.ball.gehalten) {
-        this.ereignisGemeldet = true;
-        this.melden('Gehalten! 🧤 Der Torwart war schneller.');
-      } else if (!this.ereignisGemeldet && this.ball.mauerTreffer) {
-        this.ereignisGemeldet = true;
-        this.melden('In die Mauer! 🧱');
+      if (this.modus === 'halten') {
+        this.torwartRundePruefen();
+      } else {
+        if (this.ball.imTor && !this.torGezaehlt) this.torJubel();
+        if (!this.ereignisGemeldet && this.ball.gehalten) {
+          this.ereignisGemeldet = true;
+          this.melden('Gehalten! 🧤 Der Torwart war schneller.');
+        } else if (!this.ereignisGemeldet && this.ball.mauerTreffer) {
+          this.ereignisGemeldet = true;
+          this.melden('In die Mauer! 🧱');
+        }
       }
-      if (this.ball.fertig || this.flugZeit > 6) this.vorbei();
+      if (this.ball.fertig || this.flugZeit > 6) {
+        if (this.modus === 'halten' && !this.ereignisGemeldet) this.melden('Daneben! Glück gehabt 😅');
+        this.vorbei();
+      }
     } else if (this.zustand === 'vorbei') {
       this.ball.update(dt);
     }
@@ -256,6 +302,75 @@ export class SpielSzene extends Phaser.Scene {
     // 3D-Welt: alles an seinen Platz und zeichnen (Vorne/Hinten macht die 3D-Grafik selbst)
     this.welt3d.aktualisieren({ ball: this.ball, mauer: this.mauer, torwart: this.torwart, schuetze: this.schuetze }, dt);
     this.welt3d.render();
+  }
+
+  // ---------- Du bist im Tor ----------
+
+  gegnerSchiesst() {
+    const schuss = gegnerSchuss(this.ball.pos, this.regeln, this.wind);
+    this.ball.schiessen(schuss.v, schuss.seitwaerts);
+    this.mauer.springen();
+    this.zustand = 'fliegt';
+    this.flugZeit = 0;
+  }
+
+  torwartRundePruefen() {
+    if (this.ereignisGemeldet) return;
+    if (this.ball.gehalten) {
+      // Parade! Punkte für dich
+      this.ereignisGemeldet = true;
+      const p = wert('punkteParade');
+      this.punkte += p;
+      this.punkteAnzeigen();
+      if (this.punkte >= this.naechsterPokal) this.pokalFaellig = true;
+      this.speichern();
+      this.welt3d.anzeigetafel(this.punkte, 'PARADE!');
+      this.welt3d.jubelKurz();
+      this.tweens.add({ targets: this.punkteText, scale: 1.4, duration: 150, yoyo: true });
+      this.grossAnzeigen(`🧤 PARADE!\n+${p} ${p === 1 ? 'Punkt' : 'Punkte'}`);
+    } else if (this.ball.imTor) {
+      this.ereignisGemeldet = true;
+      this.torGezaehlt = true;
+      this.grossAnzeigen('Gegentor 😬\nDen hältst du nächstes Mal!');
+    } else if (this.ball.mauerTreffer) {
+      this.ereignisGemeldet = true;
+      this.melden('Deine Mauer hält! 🧱');
+    }
+  }
+
+  // Bildschirm-Rechts ist in der Welt links oder rechts? (Die Kamera schaut vom Tor aufs Feld.)
+  seitenVorzeichen() {
+    return Math.sign(this.kamera.rechts.x) || -1;
+  }
+
+  schieberSetzen(zeigerX) {
+    this.schieberSetzenWert((zeigerX - this.schieber.x) / 170);
+  }
+
+  schieberSetzenWert(w) {
+    this.schieberWert = Math.max(-1, Math.min(1, w));
+    if (this.knauf) this.knauf.x = this.schieberWert * 170;
+  }
+
+  torwartSpringen() {
+    if (this.modus !== 'halten' || !this.torwart) return;
+    const v = this.schieberWert;
+    const richtung = Math.abs(v) < 0.15 ? 0 : Math.sign(v) * this.seitenVorzeichen();
+    this.torwart.springen(richtung);
+    this.tweens.add({ targets: this.springenKnopf, scale: 0.85, duration: 80, yoyo: true });
+  }
+
+  steuerungZeigen(an) {
+    this.schieber?.setVisible(an);
+    this.springenKnopf?.setVisible(an);
+  }
+
+  grossAnzeigen(text) {
+    this.torText.setText(text);
+    this.tweens.killTweensOf(this.torText);
+    this.torText.setAlpha(1).setScale(0.3);
+    this.tweens.add({ targets: this.torText, scale: 1, duration: 450, ease: 'Back.Out' });
+    this.tweens.add({ targets: this.torText, alpha: 0, delay: 2200, duration: 400 });
   }
 
   torJubel() {
@@ -294,6 +409,7 @@ export class SpielSzene extends Phaser.Scene {
     this.zustand = 'feier';
     this.feierZeit = 0;
     this.pokale++;
+    this.steuerungZeigen(false);
     this.wischen.leeren(this.strich);
     this.countdown.clear();
     for (const t of [this.hinweis, this.windText, this.stufeText, this.entfernungText, this.spielerText, this.torText]) t.setVisible(false);
@@ -312,7 +428,7 @@ export class SpielSzene extends Phaser.Scene {
     for (const t of [this.hinweis, this.windText, this.stufeText, this.entfernungText, this.spielerText, this.torText]) t.setVisible(true);
     this.hinweis.setAlpha(0);
     this.welt3d.feierBeenden(this.punkte);
-    this.neuerFreistoss();
+    this.naechsteRunde();
   }
 
   countdownZeichnen() {
@@ -374,7 +490,7 @@ export class SpielSzene extends Phaser.Scene {
       .setDepth(10)
       .setShadow(0, 2, 'rgba(0,0,0,0.6)', 6);
     this.meldung = this.add
-      .text(0, 0, '', { ...textStil(38), backgroundColor: 'rgba(0,0,0,0.45)', padding: { x: 18, y: 10 } })
+      .text(0, 0, '', { ...textStil(38), backgroundColor: 'rgba(0,0,0,0.45)', padding: { x: 18, y: 10 }, align: 'center' })
       .setOrigin(0.5)
       .setDepth(11)
       .setAlpha(0);
@@ -390,6 +506,33 @@ export class SpielSzene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(13)
       .setVisible(false);
+    // Torwart-Steuerung: Schieber (links/rechts) und SPRINGEN-Knopf
+    this.schieber = this.add.container(0, 0).setDepth(14).setVisible(false);
+    const bahn = this.add.graphics();
+    bahn.fillStyle(0x000000, 0.45).fillRoundedRect(-205, -34, 410, 68, 34);
+    bahn.fillStyle(0xffffff, 0.55).fillRoundedRect(-170, -5, 340, 10, 5);
+    const pfeile = this.add.text(0, -52, '◀  links · rechts  ▶', { ...textStil(20) }).setOrigin(0.5).setAlpha(0.85);
+    this.knauf = this.add.circle(0, 0, 30, 0xffd43b).setStrokeStyle(4, 0xffffff);
+    const schieberFlaeche = this.add.zone(0, 0, 440, 110).setInteractive();
+    this.schieber.add([bahn, pfeile, this.knauf, schieberFlaeche]);
+    schieberFlaeche.on('pointerdown', (z) => {
+      this.schieberZeiger = z.id;
+      this.schieberSetzen(z.x);
+    });
+    this.input.on('pointermove', (z) => {
+      if (z.id === this.schieberZeiger && z.isDown) this.schieberSetzen(z.x);
+    });
+    this.input.on('pointerup', (z) => {
+      if (z.id === this.schieberZeiger) this.schieberZeiger = null;
+    });
+
+    this.springenKnopf = this.add.container(0, 0).setDepth(14).setVisible(false);
+    const knopf = this.add.circle(0, 0, 72, 0xe03131).setStrokeStyle(6, 0xffffff);
+    const knopfText = this.add.text(0, 0, 'SPRINGEN', { ...textStil(24) }).setOrigin(0.5);
+    const knopfFlaeche = this.add.zone(0, 0, 160, 160).setInteractive();
+    this.springenKnopf.add([knopf, knopfText, knopfFlaeche]);
+    knopfFlaeche.on('pointerdown', () => this.torwartSpringen());
+
     this.blende = this.add.rectangle(0, 0, 10, 10, 0x000000).setOrigin(0).setDepth(20).setAlpha(0);
     this.hudAnordnen();
   }
@@ -408,13 +551,21 @@ export class SpielSzene extends Phaser.Scene {
     this.hinweis.setPosition(width / 2, height - 24);
     this.meldung.setPosition(width / 2, height * 0.55);
     this.blende.setSize(width, height);
+    this.schieber.setPosition(250, height - 80);
+    this.springenKnopf.setPosition(width - 120, height - 120);
   }
 
   hudAktualisieren() {
     this.regeln = aktuelleRegeln();
     this.stufeText.setText(`Stufe: ${this.regeln.name}`);
     const spieler = aktuellerSpieler();
-    this.spielerText.setText(`🎽 ${spieler.name} · ${spieler.nummer} · ${spieler.spezial}`);
+    if (this.modus === 'halten') {
+      this.spielerText.setText(`🧤 Du bist im Tor – halte den Freistoss!`);
+      this.hinweis.setAlpha(0);
+    } else {
+      this.spielerText.setText(`🎽 ${spieler.name} · ${spieler.nummer} · ${spieler.spezial}`);
+      this.hinweis.setText('Wisch über den Ball Richtung Tor!').setAlpha(this.ersterSchuss ? 1 : 0);
+    }
     this.entfernungText.setText(`📏 ${Math.round(Math.hypot(this.ort.x, this.ort.z))} m`);
 
     if (Math.abs(this.wind) < 0.05) {

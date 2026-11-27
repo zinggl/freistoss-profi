@@ -84,7 +84,7 @@ class Welt3D {
     // Platz, Stadion, Tor, Ball
     this.rasen = baueRasen(szene, wert('rasenfarbe'));
     this.stadion = baueStadion(szene);
-    baueTor(szene);
+    this.tor = baueTor(szene);
     this.ball = new Ball3D(szene);
 
     this.schuetze = new Mensch3D(szene);
@@ -94,6 +94,11 @@ class Welt3D {
 
     window.addEventListener('resize', () => this.groesse());
     this.zeigen(false);
+  }
+
+  // Kamera steht im Tor (Torwart-Modus): Netzdach ausblenden
+  torwartSicht(an) {
+    this.tor.innenSicht(an);
   }
 
   zeigen(an) {
@@ -142,11 +147,18 @@ class Welt3D {
   }
 
   // Neuer Freistoss: Mauer, Torwart und Schütze aufstellen
-  freistossAufbauen({ mauer, torwart, spieler }) {
+  // mauerKit: Trikot der Mauer (sonst Gegner-Farbe). torwartName: Name auf dem Torwart-Rücken.
+  freistossAufbauen({ mauer, torwart, spieler, mauerKit = null, torwartName = '' }) {
+    this.mauerKit = mauerKit;
     // Mauer: so viele Figuren wie Spieler
     while (this.mauer.length > mauer.spieler.length) this.mauer.pop().entfernen();
     while (this.mauer.length < mauer.spieler.length) this.mauer.push(new Mensch3D(this.szene));
-    this.mauer.forEach((f, i) => f.aussehen({ trikot: wert('mauerFarbe'), hose: '#ffffff', stutzen: wert('mauerFarbe'), nummer: [4, 5, 6, 8, 3, 2][i % 6], haut: ['#e0ac69', '#c68642', '#8d5524', '#f1c27d'][i % 4] }));
+    this.mauer.forEach((f, i) => {
+      const haut = ['#e0ac69', '#c68642', '#8d5524', '#f1c27d'][i % 4];
+      const nummer = [4, 5, 6, 8, 3, 2][i % 6];
+      if (mauerKit) f.aussehen({ ...mauerKit, nummer, haut, name: '' });
+      else f.aussehen({ trikot: wert('mauerFarbe'), hose: '#ffffff', stutzen: wert('mauerFarbe'), nummer, haut });
+    });
 
     // Torwart
     if (torwart && !this.torwart) this.torwart = new Mensch3D(this.szene);
@@ -154,7 +166,7 @@ class Welt3D {
       this.torwart.entfernen();
       this.torwart = null;
     }
-    this.torwart?.aussehen({ trikot: wert('torwartFarbe'), hose: '#1b1b1b', stutzen: wert('torwartFarbe'), handschuhe: '#f8f9fa', nummer: 1 });
+    this.torwart?.aussehen({ trikot: wert('torwartFarbe'), hose: '#1b1b1b', stutzen: wert('torwartFarbe'), handschuhe: '#f8f9fa', nummer: 1, name: torwartName });
 
     // Dein Spieler im Ländertrikot
     const kit = spieler.trikot;
@@ -190,7 +202,7 @@ class Welt3D {
     mauer.spieler.forEach((s, i) => {
       const f = this.mauer[i];
       if (!f) return;
-      f.farbe(wert('mauerFarbe'));
+      if (!this.mauerKit) f.farbe(wert('mauerFarbe'));
       const { fuss, kopf } = mauer.figur(s);
       f.setze(gelenkeAusAchse(fuss, kopf, mauer.blick(), { haendeVorne: true }));
     });

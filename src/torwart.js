@@ -12,8 +12,11 @@ const GROESSE = 1.9;
 const ARME = 0.45; // Arme ausgestreckt über dem Kopf
 
 export class Torwart {
-  constructor(ballOrt, regeln) {
+  // manuell = true: DU steuerst den Torwart (Schieber + Springen-Knopf)
+  constructor(ballOrt, regeln, { manuell = false } = {}) {
     this.regeln = regeln;
+    this.manuell = manuell;
+    this.zielX = 0;
     // Er stellt sich etwas zur Seite vom Ball
     this.basisX = Phaser.Math.Clamp(ballOrt.x * 0.06, -1, 1);
     this.x = this.basisX;
@@ -38,8 +41,15 @@ export class Torwart {
   update(dt) {
     this.zeit += dt;
     if (this.schussZeit === null) {
-      // Vor dem Schuss: leicht tänzeln
-      this.x = this.basisX + Math.sin(this.zeit * 2.2) * 0.25;
+      if (this.manuell) {
+        // Du steuerst: der Torwart läuft zu der Stelle, die der Schieber zeigt
+        const tempo = 4.5 * this.regeln.tempo;
+        const weg = this.zielX - this.x;
+        this.x += Math.sign(weg) * Math.min(Math.abs(weg), tempo * dt);
+      } else {
+        // Vor dem Schuss: leicht tänzeln
+        this.x = this.basisX + Math.sin(this.zeit * 2.2) * 0.25;
+      }
       this.pose = null;
       return;
     }
@@ -50,6 +60,15 @@ export class Torwart {
     this.hecht = Math.min(1, b / D);
     this.pose = this.bewegung(b, D, dt);
     this.x = this.pose.fussX ?? this.pose.mx;
+  }
+
+  // Du drückst SPRINGEN: richtung -1 / +1 = zur Seite hechten, 0 = hochspringen
+  springen(richtung) {
+    if (this.schussZeit !== null) return; // springt schon
+    this.startX = this.x;
+    this.zurueckX = null;
+    this.ziel = richtung === 0 ? { x: this.x, y: 2.1 } : { x: this.x + richtung * this.regeln.reichweite, y: 1.35 };
+    this.schussZeit = this.regeln.reaktion; // sofort los
   }
 
   // Der ganze Ablauf nach dem Schuss: Hechten → Fallen → Liegen → Aufstehen → zurück zur Mitte
@@ -64,6 +83,10 @@ export class Torwart {
     if (Math.abs(dx) < 0.6 && this.ziel.y > 0.6) {
       const gesamt = D + 0.35;
       const s = Math.min(1, b / gesamt);
+      if (this.manuell && s >= 1) {
+        this.schussZeit = null;
+        return { mx: this.startX + dx, my: halbe, w: aufrecht, fussX: this.startX + dx };
+      }
       const hoch = 4 * s * (1 - s) * Math.max(0.15, this.ziel.y - 1.5); // Bogen hoch und wieder runter
       return { mx: this.startX + dx * Math.min(1, b / D), my: halbe + hoch, w: aufrecht };
     }
@@ -103,7 +126,13 @@ export class Torwart {
       return { mx: fussX + Math.cos(w) * halbe, my: Math.max(liegeY, Math.sin(w) * halbe), w, fussX };
     }
 
-    // 5. Wieder stehen und langsam zurück zur Tormitte gehen
+    // 5. Wieder stehen. Gesteuert: wieder bereit für den nächsten Sprung.
+    if (this.manuell) {
+      this.schussZeit = null;
+      this.x = fussX;
+      return { mx: fussX, my: halbe, w: aufrecht, fussX };
+    }
+    // Sonst langsam zurück zur Tormitte gehen
     this.zurueckX = this.zurueckX ?? fussX;
     const schritt = Math.sign(this.basisX - this.zurueckX) * Math.min(Math.abs(this.basisX - this.zurueckX), 1.4 * dt);
     this.zurueckX += schritt;

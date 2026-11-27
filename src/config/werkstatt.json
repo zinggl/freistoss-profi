@@ -257,5 +257,43 @@
     "max": 500,
     "schritt": 10,
     "wert": 100
+  },
+  "torwartModus": {
+    "gruppe": "Torwart-Modus",
+    "name": "Abwechselnd: du schiesst, dann hältst du",
+    "typ": "schalter",
+    "wert": true
+  },
+  "punkteParade": {
+    "name": "Punkte für eine Parade",
+    "typ": "zahl",
+    "min": 0,
+    "max": 20,
+    "schritt": 1,
+    "wert": 5
+  },
+  "gegnerKraft": {
+    "name": "So hart schiesst der Computer (×)",
+    "typ": "zahl",
+    "min": 0.6,
+    "max": 2,
+    "schritt": 0.05,
+    "wert": 1.25
+  },
+  "meinTorwartReichweite": {
+    "name": "Dein Hechtsprung (m)",
+    "typ": "zahl",
+    "min": 1,
+    "max": 3.5,
+    "schritt": 0.1,
+    "wert": 2.3
+  },
+  "meinTorwartTempo": {
+    "name": "Dein Torwart-Tempo",
+    "typ": "zahl",
+    "min": 0.5,
+    "max": 2.5,
+    "schritt": 0.1,
+    "wert": 1.2
   }
 }

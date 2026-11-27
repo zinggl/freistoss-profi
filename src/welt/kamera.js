@@ -30,6 +30,20 @@ export class Kamera {
     this.cy = hoehe * MITTE_Y;
   }
 
+  // Torwart-Sicht: Die Kamera steht im Tor (vor dem Netz, hinter dem Torwart) und schaut aufs Feld,
+  // zum Schützen. Vorne sieht man den eigenen Torwart von hinten, oben die Latte.
+  torwartSicht(ball, breite, hoehe) {
+    this.pos = { x: 0, y: 2.05, z: -1.75 };
+    // fast geradeaus aufs Feld, nur ein wenig in Richtung Ball
+    const ziel = { x: ball.x * 0.18, y: 0.75, z: 14 };
+    this.vor = norm(minus(ziel, this.pos));
+    this.rechts = norm(kreuz(this.vor, { x: 0, y: 1, z: 0 }));
+    this.oben = kreuz(this.rechts, this.vor);
+    this.f = hoehe * 0.72;
+    this.cx = breite / 2;
+    this.cy = hoehe * 0.4;
+  }
+
   // Weltpunkt → Kamera-Koordinaten (z = Tiefe vor der Kamera)
   inKamera(p) {
     const d = minus(p, this.pos);

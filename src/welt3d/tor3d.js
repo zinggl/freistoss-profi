@@ -39,13 +39,15 @@ export function baueTor(szene) {
     return new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.25, side: THREE.DoubleSide, roughness: 0.9, depthWrite: false });
   };
   // Rückwand
-  flaeche(szene, [V(-b, 0, -t), V(b, 0, -t), V(b, hinten, -t), V(-b, hinten, -t)], netz(2 * b, hinten));
+  const rueckwand = flaeche(szene, [V(-b, 0, -t), V(b, 0, -t), V(b, hinten, -t), V(-b, hinten, -t)], netz(2 * b, hinten));
   // Dach (schräg)
-  flaeche(szene, [V(-b, h, 0), V(b, h, 0), V(b, hinten, -t), V(-b, hinten, -t)], netz(2 * b, t));
+  const dach = flaeche(szene, [V(-b, h, 0), V(b, h, 0), V(b, hinten, -t), V(-b, hinten, -t)], netz(2 * b, t));
   // Seiten
   for (const s of [-b, b]) {
     flaeche(szene, [V(s, 0, 0), V(s, 0, -t), V(s, hinten, -t), V(s, h, 0)], netz(t, h));
   }
+  // In der Torwart-Sicht (Kamera im Tor) stören Dach und Rückwand – darum ein- und ausschaltbar
+  return { innenSicht(an) { dach.visible = !an; rueckwand.visible = !an; } };
 }
 
 function flaeche(szene, [a, b, c, d], material) {
@@ -56,6 +58,7 @@ function flaeche(szene, [a, b, c, d], material) {
   const m = new THREE.Mesh(geo, material);
   m.castShadow = true;
   szene.add(m);
+  return m;
 }
 
 function maschenTextur() {

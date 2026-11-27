@@ -38,3 +38,4 @@ Nach jedem Test hier aufschreiben (oder diktieren): Was ist gut? Was nervt? Was 
 - 2026-11-27 · Weltpokal nach 100 Punkten mit Siegesfeier → Modul 9
 - 2026-11-27 · Punkte gingen wieder weg → Punkte und Pokale werden im Gerät gespeichert (bleiben nach Neuladen, Startbildschirm, App schliessen)
 - 2026-11-27 · Torwart soll realistischer springen, wieder runterfallen und aufstehen → Hechten, Fallen, Liegen, Aufstehen, zurück zur Mitte
+- 2026-11-27 · Nach meinem Schuss schiesst der Computer, ich bin Torwart mit Schieber + SPRINGEN → Modul 10
