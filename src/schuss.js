@@ -15,7 +15,7 @@ import { aktuellerSpieler } from './spieler.js';
 
 const PROBEN = 60; // so fein wird die Grundbahn für den Vergleich mit dem Strich unterteilt
 
-export function berechneSchuss({ wisch, punkte, kamera, ballPos, regeln, wind, bildschirmHoehe, mauer }) {
+export function berechneSchuss({ wisch, punkte, kamera, ballPos, regeln, wind, bildschirmHoehe, bildschirmBreite, mauer }) {
   const spieler = aktuellerSpieler();
   const { ende, laenge, dauer } = wisch;
 
@@ -63,11 +63,31 @@ export function berechneSchuss({ wisch, punkte, kamera, ballPos, regeln, wind, b
     }
   }
 
-  // Ein kleines bisschen Ungenauigkeit (je nach Stufe und Spieler)
-  const streu = regeln.streuung * spieler.genauigkeit;
-  ziel.x += (Math.random() * 2 - 1) * streu;
-  ziel.y = Math.max(0.12, ziel.y + (Math.random() * 2 - 1) * streu * 0.5);
-  const korrektur = { x: ziel.x - strichZiel.x, y: ziel.y - strichZiel.y };
+  // Ein klein wenig daneben: Der Ball landet etwa 1–2 mm (auf dem iPad-Bildschirm gemessen)
+  // neben dem Punkt am Strich-Ende, in eine zufällige Richtung. Genaue Spieler (Messi) weniger.
+  const mm = wert('abweichungMm') * spieler.genauigkeit * (0.67 + Math.random() * 0.66);
+  if (mm > 0) {
+    const pixelProMm = 5.2 * (bildschirmBreite / window.innerWidth); // iPad: etwa 5.2 Bildpunkte pro mm
+    const winkel = Math.random() * Math.PI * 2;
+    const sx = ende.x + Math.cos(winkel) * mm * pixelProMm;
+    const sy = ende.y + Math.sin(winkel) * mm * pixelProMm;
+    if (art === 'rasen') {
+      const d2 = kamera.strahl(sx, sy);
+      if (d2.y < 0) {
+        const t = (BALL_RADIUS - c.y) / d2.y;
+        ziel = { x: c.x + d2.x * t, y: BALL_RADIUS, z: Math.max(0.3, c.z + d2.z * t) };
+      }
+    } else {
+      // im Tor oder an der Mauer: so viele Meter, wie die Millimeter dort ausmachen
+      const p = kamera.projiziere(strichZiel);
+      if (p) {
+        ziel.x += ((sx - ende.x) / p.massstab) * kamera.rechts.x;
+        ziel.z += ((sx - ende.x) / p.massstab) * kamera.rechts.z;
+        ziel.y = Math.max(BALL_RADIUS, ziel.y - (sy - ende.y) / p.massstab);
+      }
+    }
+  }
+  const korrektur = { x: ziel.x - strichZiel.x, y: ziel.y - strichZiel.y, z: ziel.z - strichZiel.z };
   ziel = strichZiel; // die Grundbahn geht genau zum Strich-Ende
 
   // ---------- 2. Grundbahn: gerade Linie vom Ball zum Ziel ----------
@@ -139,7 +159,7 @@ export function berechneSchuss({ wisch, punkte, kamera, ballPos, regeln, wind, b
       return {
         x: p.x + rechts.x * a.seite * staerke + korrektur.x * spaet + 0.5 * wind * t * t, // Wind bläst seitlich
         y: p.y + a.hoch + korrektur.y * spaet,
-        z: p.z + rechts.z * a.seite * staerke,
+        z: p.z + rechts.z * a.seite * staerke + korrektur.z * spaet,
       };
     },
   };

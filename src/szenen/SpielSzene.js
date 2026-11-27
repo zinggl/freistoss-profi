@@ -113,6 +113,7 @@ export class SpielSzene extends Phaser.Scene {
       regeln: this.regeln,
       wind: this.wind,
       bildschirmHoehe: height,
+      bildschirmBreite: this.scale.width,
       mauer: this.mauer,
     });
     this.ball.fuehren(schuss.bahn);
