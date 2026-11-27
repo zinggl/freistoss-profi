@@ -31,3 +31,8 @@ Nach jedem Test hier aufschreiben (oder diktieren): Was ist gut? Was nervt? Was 
 - 2026-11-27 · Ball soll 1–2 mm neben dem Strich-Ende landen → neuer Regler «abweichungMm» (1.5 mm, zufällige Richtung, genaue Spieler weniger)
 - 2026-11-27 · Ball fliegt zu schnell → Schusskraft 10 (statt 15), +5 % pro Stufe
 - 2026-11-27 · Echt aussehen mit echten Menschen → Modul 8: 3D-Menschen von Quaternius (CC0) mit Skelett und aufgemaltem Trikot
+- 2026-11-27 · Online auch 3D → /release
+- 2026-11-27 · Stadion mit Menschen → Zuschauer als kleine Menschen, springen bei Toren
+- 2026-11-27 · Trikot über die Schulter → erledigt
+- 2026-11-27 · Noch mehr Stufen → 10 Stufen bis «Unmöglich»
+- 2026-11-27 · Weltpokal nach 100 Punkten mit Siegesfeier → Modul 9

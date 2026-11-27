@@ -90,8 +90,11 @@
       "mittel",
       "schwer",
       "profi",
+      "champion",
       "weltklasse",
-      "legende"
+      "superstar",
+      "legende",
+      "unmöglich"
     ],
     "wert": "mittel"
   },
@@ -125,7 +128,7 @@
     "min": 0,
     "max": 0.5,
     "schritt": 0.05,
-    "wert": 0.12
+    "wert": 0.1
   },
   "punkteSchoen": {
     "gruppe": "Punkte",
@@ -208,8 +211,11 @@
       "mittel",
       "schwer",
       "profi",
+      "champion",
       "weltklasse",
+      "superstar",
       "legende",
+      "unmöglich",
       "nie"
     ],
     "wert": "schwer"
@@ -242,5 +248,14 @@
     "name": "Trikot vom Torwart",
     "typ": "farbe",
     "wert": "#fab005"
+  },
+  "punkteFuerPokal": {
+    "gruppe": "Weltpokal",
+    "name": "Punkte für einen Weltpokal",
+    "typ": "zahl",
+    "min": 10,
+    "max": 500,
+    "schritt": 10,
+    "wert": 100
   }
 }

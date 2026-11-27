@@ -132,7 +132,7 @@ uniform sampler2D uRuecken; uniform float uHatRuecken;`,
   // Wo am Körper sind wir? (Grundstellung: T-Pose, Füsse bei y = 0, Blick nach +z)
   float y = vGrund.y;
   float ax = abs(vGrund.x);
-  bool arm = ax > 0.23 && y > 1.15;
+  bool arm = ax > 0.25 && y > 1.15;
   vec3 farbe = diffuseColor.rgb * uHaut; // Haut
   if (arm) {
     if (ax < 0.43) farbe = uTrikot;                              // kurze Ärmel
@@ -145,7 +145,8 @@ uniform sampler2D uRuecken; uniform float uHatRuecken;`,
     // Knie: Haut
   } else if (y < 1.0) {
     farbe = uHose;
-  } else if (y < 1.5) {
+  } else if (y < 1.5 || (y < 1.62 && ax > 0.085)) {
+    // Trikot: bis über die Schultern, nur der Hals bleibt frei
     farbe = uTrikot;
     if (uStreifen.w > 0.5 && fract((vGrund.x + 1.0) / 0.1) < 0.5) farbe = uStreifen.rgb;
     // Rücken: Name und Nummer

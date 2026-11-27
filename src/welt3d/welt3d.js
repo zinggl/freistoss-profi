@@ -11,6 +11,7 @@ import { baueTor } from './tor3d.js';
 import { Ball3D } from './ball3d.js';
 import { gelenkeAusAchse } from './figur3d.js';
 import { Mensch3D } from './mensch3d.js';
+import { Feier3D } from './feier3d.js';
 import { wert } from '../werkstatt/werte.js';
 
 let welt = null;
@@ -87,6 +88,7 @@ class Welt3D {
     this.ball = new Ball3D(szene);
 
     this.schuetze = new Mensch3D(szene);
+    this.feier = new Feier3D(szene);
     this.mauer = [];
     this.torwart = null;
 
@@ -173,7 +175,15 @@ class Welt3D {
   }
 
   // Jedes Bild: alle bewegten Dinge an ihren Platz
-  aktualisieren({ ball, mauer, torwart, schuetze }) {
+  // Die Fans jubeln ein paar Sekunden
+  jubelKurz() {
+    this.stadion.jubel(true);
+    clearTimeout(this.jubelUhr);
+    this.jubelUhr = setTimeout(() => !this.feier.aktiv && this.stadion.jubel(false), 3500);
+  }
+
+  aktualisieren({ ball, mauer, torwart, schuetze }, dt = 1 / 60) {
+    this.stadion.update(dt);
     this.ball.setze(ball.pos, wert('ballfarbe'));
     this.schuetze.setze(schuetze.gelenke());
 
@@ -190,6 +200,35 @@ class Welt3D {
       const { fuss, kopf } = torwart.figur();
       this.torwart.setze(gelenkeAusAchse(fuss, kopf, { x: 0, y: 0, z: 1 }, { armeHoch: true }));
     }
+  }
+
+  // ---------- Siegesfeier mit dem Weltpokal ----------
+
+  feierStarten() {
+    this.feier.starten();
+    this.ball.mesh.visible = false;
+    for (const f of this.mauer) f.wurzel.visible = false;
+    if (this.torwart) this.torwart.wurzel.visible = false;
+    this.stadion.jubel(true);
+    this.stadion.anzeigetafel('🏆', 'WELTMEISTER!');
+    // Licht und Schatten auf den Feierplatz richten
+    this.licht.target.position.set(0, 0, 13);
+    this.licht.position.set(0, 0, 13).addScaledVector(this.sonne, 80);
+  }
+
+  feierUpdate(dt) {
+    const j = this.feier.update(dt, this.kamera);
+    if (j) this.schuetze.setze(j);
+    this.stadion.update?.(dt);
+  }
+
+  feierBeenden(punkte) {
+    this.feier.beenden();
+    this.ball.mesh.visible = true;
+    for (const f of this.mauer) f.wurzel.visible = true;
+    if (this.torwart) this.torwart.wurzel.visible = true;
+    this.stadion.jubel(false);
+    this.stadion.anzeigetafel(punkte);
   }
 
   render() {

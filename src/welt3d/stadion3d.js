@@ -1,6 +1,10 @@
 // Das Stadion rundherum: drei Tribünen mit zwei Rängen voller Zuschauer, Dächer,
 // Flutlichtmasten, LED-Werbebanden und ein Videowürfel mit dem Punktestand.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// Gemeinsame Werte für alle Fans: Zeit und «Jubel» (0 = ruhig, 1 = alle springen)
+const FANS = { uZeit: { value: 0 }, uJubel: { value: 0 } };
 
 const BETON = new THREE.MeshStandardMaterial({ color: 0x8a8f96, roughness: 0.9 });
 const SITZE = new THREE.MeshStandardMaterial({ color: 0x2c3a52, roughness: 0.8 });
@@ -29,7 +33,18 @@ export function baueStadion(szene) {
   ]) baueFlutlicht(szene, x, z);
   baueEckfahnen(szene);
   baueTrainerbaenke(szene);
-  return { anzeigetafel: baueAnzeigetafel(szene) };
+  let jubelZiel = 0;
+  return {
+    anzeigetafel: baueAnzeigetafel(szene),
+    jubel(an) {
+      jubelZiel = an ? 1 : 0;
+    },
+    update(dt) {
+      FANS.uZeit.value += dt;
+      // weich ein- und ausblenden
+      FANS.uJubel.value += (jubelZiel - FANS.uJubel.value) * Math.min(1, dt * 3);
+    },
+  };
 }
 
 function baueTribuene(szene, { laenge, ort, drehung, zufall, fanBlock = false }) {
@@ -74,39 +89,52 @@ function baueTribuene(szene, { laenge, ort, drehung, zufall, fanBlock = false })
   const lichtband = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff6dd, emissiveIntensity: 0.8 });
   g.add(kasten(laenge, 0.3, 0.3, 0, 30.2, OBEN.z2 - 30.5, lichtband));
 
-  // ---------- Zuschauer ----------
-  const koerper = [];
+  // ---------- Zuschauer: kleine Menschen (Beine, Hose, Trikot, Arme, Kopf) ----------
+  const plaetze = [];
   for (const rang of [UNTEN, OBEN]) {
     const dy = rang.y2 - rang.y1;
     const dz = rang.z2 - rang.z1;
     const reihen = Math.round(Math.hypot(dy, dz) / 0.85);
     for (let r = 0; r < reihen; r++) {
       const a = (r + 0.5) / reihen;
-      for (let x = -laenge / 2 + 0.4; x < laenge / 2; x += 0.62) {
-        if (zufall() < 0.13) continue; // ein paar leere Plätze
-        koerper.push({ x: x + (zufall() - 0.5) * 0.2, y: rang.y1 + dy * a, z: rang.z1 + dz * a, fan: fanBlock && rang === UNTEN && Math.abs(x) < 18 });
+      for (let x = -laenge / 2 + 0.4; x < laenge / 2; x += 0.78) {
+        if (zufall() < 0.12) continue; // ein paar leere Plätze
+        plaetze.push({ x: x + (zufall() - 0.5) * 0.25, y: rang.y1 + dy * a, z: rang.z1 + dz * a, fan: fanBlock && rang === UNTEN && Math.abs(x) < 18 });
       }
     }
   }
   const shirts = [0xc92a2a, 0xf1f3f5, 0x1864ab, 0xf2c94c, 0x2b8a3e, 0x5f3dc4, 0xd9480f, 0x212529, 0x868e96, 0xa61e4d, 0x74c0fc];
   const haut = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac];
-  const kGeo = new THREE.BoxGeometry(0.44, 0.62, 0.3);
-  kGeo.translate(0, 0.31, 0);
-  const hGeo = new THREE.BoxGeometry(0.2, 0.24, 0.22);
-  hGeo.translate(0, 0.76, 0);
-  const kMesh = new THREE.InstancedMesh(kGeo, new THREE.MeshStandardMaterial({ roughness: 0.9 }), koerper.length);
-  const hMesh = new THREE.InstancedMesh(hGeo, new THREE.MeshStandardMaterial({ roughness: 0.8 }), koerper.length);
-  const m = new THREE.Matrix4();
-  const farbe = new THREE.Color();
-  koerper.forEach((p, i) => {
-    const groesse = 0.9 + zufall() * 0.25;
-    m.makeScale(groesse, groesse, groesse).setPosition(p.x, p.y, p.z);
-    kMesh.setMatrixAt(i, m);
-    hMesh.setMatrixAt(i, m);
-    kMesh.setColorAt(i, farbe.setHex(p.fan && zufall() < 0.85 ? 0xc92a2a : shirts[Math.floor(zufall() * shirts.length)]));
-    hMesh.setColorAt(i, farbe.setHex(haut[Math.floor(zufall() * haut.length)]));
-  });
-  g.add(kMesh, hMesh);
+  const armeHoch = plaetze.filter(() => zufall() < 0.4);
+  const armeUnten = plaetze.filter((p) => !armeHoch.includes(p));
+  for (const [liste, hoch] of [
+    [armeUnten, false],
+    [armeHoch, true],
+  ]) {
+    if (liste.length === 0) continue;
+    const mesh = new THREE.InstancedMesh(fanGeometrie(hoch), fanMaterial(), liste.length);
+    const shirt = new Float32Array(liste.length * 3);
+    const hautF = new Float32Array(liste.length * 3);
+    const phase = new Float32Array(liste.length);
+    const m = new THREE.Matrix4();
+    const c = new THREE.Color();
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI); // schauen zum Platz
+    liste.forEach((p, i) => {
+      const gr = 0.9 + zufall() * 0.2;
+      m.compose(new THREE.Vector3(p.x, p.y, p.z), q, new THREE.Vector3(gr, gr, gr));
+      mesh.setMatrixAt(i, m);
+      c.setHex(p.fan && zufall() < 0.85 ? 0xc92a2a : shirts[Math.floor(zufall() * shirts.length)]);
+      shirt.set([c.r, c.g, c.b], i * 3);
+      c.setHex(haut[Math.floor(zufall() * haut.length)]);
+      hautF.set([c.r, c.g, c.b], i * 3);
+      phase[i] = zufall() * 6.28;
+    });
+    mesh.geometry.setAttribute('aShirt', new THREE.InstancedBufferAttribute(shirt, 3));
+    mesh.geometry.setAttribute('aHaut', new THREE.InstancedBufferAttribute(hautF, 3));
+    mesh.geometry.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 1));
+    mesh.frustumCulled = false;
+    g.add(mesh);
+  }
 }
 
 function baueEcke(szene, x, z) {
@@ -225,6 +253,63 @@ function baueAnzeigetafel(szene) {
   };
   malen();
   return malen;
+}
+
+// ---------- Fans ----------
+
+// Ein einfacher Mensch aus wenigen Teilen. teil: 0 = Haut, 1 = Trikot, 2 = Hose
+function fanGeometrie(armeHoch) {
+  const teile = [];
+  const teil = (geo, nr, x, y, z, rx = 0, rz = 0) => {
+    geo.rotateX(rx);
+    geo.rotateZ(rz);
+    geo.translate(x, y, z);
+    const n = geo.attributes.position.count;
+    geo.setAttribute('teil', new THREE.Float32BufferAttribute(new Array(n).fill(nr), 1));
+    geo.deleteAttribute('uv');
+    teile.push(geo);
+  };
+  teil(new THREE.CylinderGeometry(0.075, 0.065, 0.8, 5, 1), 2, -0.1, 0.4, 0); // Beine
+  teil(new THREE.CylinderGeometry(0.075, 0.065, 0.8, 5, 1), 2, 0.1, 0.4, 0);
+  const torso = new THREE.CylinderGeometry(0.21, 0.17, 0.62, 6, 1);
+  torso.scale(1, 1, 0.62);
+  teil(torso, 1, 0, 1.11, 0);
+  if (armeHoch) {
+    teil(new THREE.CylinderGeometry(0.05, 0.045, 0.62, 5, 1), 1, -0.3, 1.66, 0, 0, -0.35);
+    teil(new THREE.CylinderGeometry(0.05, 0.045, 0.62, 5, 1), 1, 0.3, 1.66, 0, 0, 0.35);
+  } else {
+    teil(new THREE.CylinderGeometry(0.05, 0.045, 0.6, 5, 1), 1, -0.25, 1.1, 0, 0, -0.12);
+    teil(new THREE.CylinderGeometry(0.05, 0.045, 0.6, 5, 1), 1, 0.25, 1.1, 0, 0, 0.12);
+  }
+  teil(new THREE.SphereGeometry(0.115, 7, 5), 0, 0, 1.58, 0);
+  return mergeGeometries(teile);
+}
+
+function fanMaterial() {
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, FANS);
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+attribute float teil; attribute vec3 aShirt; attribute vec3 aHaut; attribute float aPhase;
+uniform float uZeit; uniform float uJubel;
+varying vec3 vFanFarbe;`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+vFanFarbe = teil < 0.5 ? aHaut : (teil < 1.5 ? aShirt : vec3(0.12, 0.13, 0.16));
+// Jubel: alle springen (jeder ein bisschen anders)
+transformed.y += uJubel * abs(sin(uZeit * 7.0 + aPhase)) * 0.32 + sin(uZeit * 1.3 + aPhase) * 0.015;`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vFanFarbe;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vFanFarbe;');
+  };
+  mat.customProgramCacheKey = () => 'fan';
+  return mat;
 }
 
 // ---------- Helfer ----------

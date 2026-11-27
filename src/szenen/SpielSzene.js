@@ -60,6 +60,8 @@ export class SpielSzene extends Phaser.Scene {
 
     this.ersterSchuss = true;
     this.punkte = 0;
+    this.pokale = 0;
+    this.naechsterPokal = wert('punkteFuerPokal');
     this.neuerFreistoss();
     werkstattWiederOeffnenFallsNoetig();
   }
@@ -146,7 +148,7 @@ export class SpielSzene extends Phaser.Scene {
         alpha: 1,
         duration: 200,
         yoyo: true,
-        onYoyo: () => this.neuerFreistoss(),
+        onYoyo: () => (this.pokalFaellig ? this.feierStarten() : this.neuerFreistoss()),
       });
     });
   }
@@ -155,6 +157,10 @@ export class SpielSzene extends Phaser.Scene {
 
   eingabeEinrichten() {
     this.input.on('pointerdown', (zeiger, getroffen) => {
+      if (this.zustand === 'feier') {
+        if (this.feierZeit > 3 && !document.querySelector('.werkstatt')) this.feierBeenden();
+        return;
+      }
       if (this.zustand !== 'bereit' || getroffen.length > 0 || document.querySelector('.werkstatt')) return;
       const b = this.ball.aufBildschirm(this.kamera);
       if (!b) return;
@@ -203,6 +209,17 @@ export class SpielSzene extends Phaser.Scene {
   update(zeit, delta) {
     const dt = Math.min(delta / 1000, 0.05);
 
+    if (this.zustand === 'feier') {
+      this.feierZeit += dt;
+      if (this.feierZeit > 3 && !this.weiterText.visible) {
+        this.weiterText.setVisible(true).setAlpha(0);
+        this.tweens.add({ targets: this.weiterText, alpha: 1, duration: 500 });
+      }
+      this.welt3d.feierUpdate(dt);
+      this.welt3d.render();
+      return;
+    }
+
     this.mauer.update(dt);
     this.schuetze.update(dt);
     this.torwart?.update(dt);
@@ -233,7 +250,7 @@ export class SpielSzene extends Phaser.Scene {
     }
 
     // 3D-Welt: alles an seinen Platz und zeichnen (Vorne/Hinten macht die 3D-Grafik selbst)
-    this.welt3d.aktualisieren({ ball: this.ball, mauer: this.mauer, torwart: this.torwart, schuetze: this.schuetze });
+    this.welt3d.aktualisieren({ ball: this.ball, mauer: this.mauer, torwart: this.torwart, schuetze: this.schuetze }, dt);
     this.welt3d.render();
   }
 
@@ -244,8 +261,10 @@ export class SpielSzene extends Phaser.Scene {
       entfernung: Math.hypot(this.ort.x, this.ort.z),
     });
     this.punkte += ergebnis.punkte;
-    this.punkteText.setText(`⭐ ${this.punkte} ${this.punkte === 1 ? 'Punkt' : 'Punkte'}`);
+    this.punkteAnzeigen();
+    if (this.punkte >= this.naechsterPokal) this.pokalFaellig = true;
     this.welt3d.anzeigetafel(this.punkte, ergebnis.punkte >= 10 ? 'TRAUMTOR!' : 'TOOOR!');
+    this.welt3d.jubelKurz();
     this.tweens.add({ targets: this.punkteText, scale: 1.4, duration: 150, yoyo: true });
 
     this.torText.setText(`⚽ ${ergebnis.text}\n+${ergebnis.punkte} ${ergebnis.punkte === 1 ? 'Punkt' : 'Punkte'}`);
@@ -253,6 +272,37 @@ export class SpielSzene extends Phaser.Scene {
     this.torText.setAlpha(1).setScale(0.3);
     this.tweens.add({ targets: this.torText, scale: 1, duration: 450, ease: 'Back.Out' });
     this.tweens.add({ targets: this.torText, alpha: 0, delay: 2200, duration: 400 });
+  }
+
+  punkteAnzeigen() {
+    const pokale = this.pokale > 0 ? `  🏆 ${this.pokale}` : '';
+    this.punkteText.setText(`⭐ ${this.punkte} ${this.punkte === 1 ? 'Punkt' : 'Punkte'}${pokale}`);
+  }
+
+  // ---------- Siegesfeier: Weltpokal! ----------
+
+  feierStarten() {
+    this.zustand = 'feier';
+    this.feierZeit = 0;
+    this.pokale++;
+    this.wischen.leeren(this.strich);
+    this.countdown.clear();
+    for (const t of [this.hinweis, this.windText, this.stufeText, this.entfernungText, this.spielerText, this.torText]) t.setVisible(false);
+    this.feierText.setText(`🏆 WELTMEISTER! 🏆\n${this.punkte} Punkte`).setVisible(true).setScale(0.3).setAlpha(1);
+    this.tweens.add({ targets: this.feierText, scale: 1, duration: 700, ease: 'Back.Out' });
+    this.punkteAnzeigen();
+    this.welt3d.feierStarten();
+  }
+
+  feierBeenden() {
+    this.pokalFaellig = false;
+    this.naechsterPokal += wert('punkteFuerPokal');
+    this.feierText.setVisible(false);
+    this.weiterText.setVisible(false);
+    for (const t of [this.hinweis, this.windText, this.stufeText, this.entfernungText, this.spielerText, this.torText]) t.setVisible(true);
+    this.hinweis.setAlpha(0);
+    this.welt3d.feierBeenden(this.punkte);
+    this.neuerFreistoss();
   }
 
   countdownZeichnen() {
@@ -319,6 +369,17 @@ export class SpielSzene extends Phaser.Scene {
       .setDepth(11)
       .setAlpha(0);
 
+    this.feierText = this.add
+      .text(0, 0, '', { ...textStil(60), color: '#ffd43b', align: 'center', stroke: '#1a1a1a', strokeThickness: 8 })
+      .setOrigin(0.5)
+      .setDepth(13)
+      .setVisible(false)
+      .setShadow(0, 6, 'rgba(0,0,0,0.5)', 14);
+    this.weiterText = this.add
+      .text(0, 0, 'Tippen zum Weiterspielen', { ...textStil(30), backgroundColor: 'rgba(0,0,0,0.5)', padding: { x: 16, y: 8 } })
+      .setOrigin(0.5)
+      .setDepth(13)
+      .setVisible(false);
     this.blende = this.add.rectangle(0, 0, 10, 10, 0x000000).setOrigin(0).setDepth(20).setAlpha(0);
     this.hudAnordnen();
   }
@@ -329,6 +390,8 @@ export class SpielSzene extends Phaser.Scene {
     this.punkteText.setPosition(100, 52);
     this.spielerText.setPosition(24, 96);
     this.torText.setPosition(width / 2, height * 0.64); // unter dem Tor, damit man den Ball im Netz sieht
+    this.feierText.setPosition(width * 0.72, height * 0.2);
+    this.weiterText.setPosition(width / 2, height * 0.9);
     this.stufeText.setPosition(width - 24, 22);
     this.entfernungText.setPosition(width - 24, 56);
     this.windText.setPosition(width / 2, 22);

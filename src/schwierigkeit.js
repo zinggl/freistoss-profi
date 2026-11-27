@@ -3,12 +3,12 @@
 // Alle Zahlen kommen aus der Werkstatt.
 import { wert } from './werkstatt/werte.js';
 
-export const STUFEN = ['anfänger', 'leicht', 'mittel', 'schwer', 'profi', 'weltklasse', 'legende'];
+export const STUFEN = ['anfänger', 'leicht', 'mittel', 'schwer', 'profi', 'champion', 'weltklasse', 'superstar', 'legende', 'unmöglich'];
 const SCHWER = STUFEN.indexOf('schwer');
 
 export function aktuelleRegeln() {
   const name = wert('schwierigkeit');
-  const n = Math.max(0, STUFEN.indexOf(name)); // anfänger = 0 … legende = 6
+  const n = Math.max(0, STUFEN.indexOf(name)); // anfänger = 0 … unmöglich = 9
 
   // Torwart: ab welcher Stufe? Und wie viele Stufen darüber sind wir schon?
   const torwartAb = STUFEN.indexOf(wert('torwartAb')); // «nie» = -1
