@@ -43,10 +43,10 @@
     "gruppe": "Schuss",
     "name": "Schusskraft (m/s)",
     "typ": "zahl",
-    "min": 8,
+    "min": 5,
     "max": 45,
     "schritt": 1,
-    "wert": 15
+    "wert": 10
   },
   "zielHilfe": {
     "name": "Zielhilfe, wenn der Strich knapp neben dem Tor endet",
@@ -101,7 +101,7 @@
     "min": 0,
     "max": 40,
     "schritt": 1,
-    "wert": 8
+    "wert": 5
   },
   "windProStufe": {
     "name": "Mehr Wind pro Stufe (0.3 = leichte Brise, 2 = Sturm)",
