@@ -16,6 +16,7 @@ import { Mauer } from '../mauer.js';
 import { Torwart } from '../torwart.js';
 import { aktuellerSpieler } from '../spieler.js';
 import { Schuetze } from '../schuetze.js';
+import { spielstandLaden, spielstandSpeichern } from '../spielstand.js';
 
 const SCHRIFT = 'system-ui, -apple-system, sans-serif';
 
@@ -59,9 +60,12 @@ export class SpielSzene extends Phaser.Scene {
     });
 
     this.ersterSchuss = true;
-    this.punkte = 0;
-    this.pokale = 0;
-    this.naechsterPokal = wert('punkteFuerPokal');
+    // Punkte und Pokale vom letzten Mal weiterführen
+    const stand = spielstandLaden();
+    this.punkte = stand.punkte;
+    this.pokale = stand.pokale;
+    this.naechsterPokal = stand.naechsterPokal ?? (Math.floor(this.punkte / wert('punkteFuerPokal')) + 1) * wert('punkteFuerPokal');
+    this.punkteAnzeigen();
     this.neuerFreistoss();
     werkstattWiederOeffnenFallsNoetig();
   }
@@ -263,6 +267,7 @@ export class SpielSzene extends Phaser.Scene {
     this.punkte += ergebnis.punkte;
     this.punkteAnzeigen();
     if (this.punkte >= this.naechsterPokal) this.pokalFaellig = true;
+    this.speichern();
     this.welt3d.anzeigetafel(this.punkte, ergebnis.punkte >= 10 ? 'TRAUMTOR!' : 'TOOOR!');
     this.welt3d.jubelKurz();
     this.tweens.add({ targets: this.punkteText, scale: 1.4, duration: 150, yoyo: true });
@@ -272,6 +277,10 @@ export class SpielSzene extends Phaser.Scene {
     this.torText.setAlpha(1).setScale(0.3);
     this.tweens.add({ targets: this.torText, scale: 1, duration: 450, ease: 'Back.Out' });
     this.tweens.add({ targets: this.torText, alpha: 0, delay: 2200, duration: 400 });
+  }
+
+  speichern() {
+    spielstandSpeichern({ punkte: this.punkte, pokale: this.pokale, naechsterPokal: this.naechsterPokal });
   }
 
   punkteAnzeigen() {
@@ -297,6 +306,7 @@ export class SpielSzene extends Phaser.Scene {
   feierBeenden() {
     this.pokalFaellig = false;
     this.naechsterPokal += wert('punkteFuerPokal');
+    this.speichern();
     this.feierText.setVisible(false);
     this.weiterText.setVisible(false);
     for (const t of [this.hinweis, this.windText, this.stufeText, this.entfernungText, this.spielerText, this.torText]) t.setVisible(true);

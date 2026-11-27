@@ -36,3 +36,4 @@ Nach jedem Test hier aufschreiben (oder diktieren): Was ist gut? Was nervt? Was 
 - 2026-11-27 · Trikot über die Schulter → erledigt
 - 2026-11-27 · Noch mehr Stufen → 10 Stufen bis «Unmöglich»
 - 2026-11-27 · Weltpokal nach 100 Punkten mit Siegesfeier → Modul 9
+- 2026-11-27 · Punkte gingen wieder weg → Punkte und Pokale werden im Gerät gespeichert (bleiben nach Neuladen, Startbildschirm, App schliessen)
