@@ -62,12 +62,16 @@ export class Torwart {
     this.x = this.pose.fussX ?? this.pose.mx;
   }
 
-  // Du drückst SPRINGEN: richtung -1 / +1 = zur Seite hechten, 0 = hochspringen
-  springen(richtung) {
+  // Du drückst einen Knopf: richtung -1 / +1 = zur Seite, 0 = gerade (Schieber in der Mitte)
+  //   art 'hoch' = HOCHSPRINGEN: fliegende Parade hoch (Mitte: senkrecht hochspringen)
+  //   art 'tief' = HECHTEN: flach an den Boden (Mitte: nach unten abtauchen)
+  springen(richtung, art = 'hoch') {
     if (this.schussZeit !== null) return; // springt schon
     this.startX = this.x;
     this.zurueckX = null;
-    this.ziel = richtung === 0 ? { x: this.x, y: 2.1 } : { x: this.x + richtung * this.regeln.reichweite, y: 1.35 };
+    const hoehe = art === 'hoch' ? 1.95 : 0.35;
+    if (richtung === 0) this.ziel = art === 'hoch' ? { x: this.x, y: 2.2 } : { x: this.x, y: 0.3, abtauchen: true };
+    else this.ziel = { x: this.x + richtung * this.regeln.reichweite, y: hoehe };
     this.schussZeit = this.regeln.reaktion; // sofort los
   }
 
@@ -78,6 +82,18 @@ export class Torwart {
     const dx = this.ziel.x - this.startX;
     const richtung = Math.sign(dx) || 1;
     const aufrecht = Math.PI / 2;
+
+    // Abtauchen (HECHTEN in der Mitte): in die Knie und nach unten, dann wieder hoch
+    if (this.ziel.abtauchen) {
+      const gesamt = D + 0.5;
+      const s = Math.min(1, b / gesamt);
+      if (this.manuell && s >= 1) {
+        this.schussZeit = null;
+        return { mx: this.startX, my: halbe, w: aufrecht, fussX: this.startX };
+      }
+      const tief = Math.sin(s * Math.PI) * 0.45; // runter und wieder hoch
+      return { mx: this.startX, my: halbe - tief, w: aufrecht };
+    }
 
     // Ball kommt direkt auf ihn zu: hochspringen und wieder auf den Füssen landen
     if (Math.abs(dx) < 0.6 && this.ziel.y > 0.6) {

@@ -112,7 +112,7 @@ export class SpielSzene extends Phaser.Scene {
     this.hudAktualisieren();
     // Meldungen im Torwart-Modus etwas tiefer, damit sie den Schützen nicht verdecken
     this.meldung.setY(this.scale.height * (this.modus === 'halten' ? 0.74 : 0.55));
-    if (this.modus === 'halten') this.melden('🧤 Du bist im Tor!\nSchieber = links/rechts · SPRINGEN = hechten');
+    if (this.modus === 'halten') this.melden('🧤 Du bist im Tor!\nSchieber = links/rechts · ⬆️ hoch · ⬇️ flach');
   }
 
   // Nächste Runde: abwechselnd schiessen und halten
@@ -126,10 +126,10 @@ export class SpielSzene extends Phaser.Scene {
 
   weltNeuMalen() {
     const { width, height } = this.scale;
-    if (this.modus === 'halten') this.augenKamera(1);
+    if (this.modus === 'halten') this.torwartKamera(1);
     else this.kamera.ausrichten(this.ort, width, height);
     this.welt3d.kameraSync(this.kamera, width, height);
-    this.welt3d.torwartSicht(this.modus === 'halten', true);
+    this.welt3d.torwartSicht(this.modus === 'halten', false);
     this.welt3dAufstellen();
   }
 
@@ -308,7 +308,7 @@ export class SpielSzene extends Phaser.Scene {
 
     // Torwart-Modus: Kamera folgt jedes Bild den Augen vom Torwart
     if (this.modus === 'halten' && this.torwart) {
-      this.augenKamera(Math.min(1, dt * 7));
+      this.torwartKamera(Math.min(1, dt * 5));
       this.welt3d.kameraSync(this.kamera, this.scale.width, this.scale.height);
     }
 
@@ -351,28 +351,29 @@ export class SpielSzene extends Phaser.Scene {
     }
   }
 
-  // Kamera in den Augen des Torwarts. Er schaut zum Schützen, nach dem Schuss zum Ball.
-  augenKamera(weich) {
+  // Kamera hinter dem Torwart, wie über seine Schulter: Sie steht auf der Linie Schütze → Torwart,
+  // ein Stück hinter und über ihm. So ist der Torwart in der Mitte und der Schütze genau dahinter.
+  // Vor dem Schuss schaut sie zum Schützen, danach zum Ball.
+  torwartKamera(weich) {
     const { width, height } = this.scale;
-    const { kopf } = this.torwart.figur();
-    const auge = { x: kopf.x, y: Math.max(0.45, kopf.y + 0.03), z: kopf.z + 0.1 };
+    const tw = { x: this.torwart.x, z: 0.45 };
     let ziel;
     if (this.zustand === 'gegnerWartet' || this.zustand === 'anlauf') {
       const { ort } = this.schuetze.haltung();
-      ziel = { x: (ort.x + this.ball.pos.x) / 2, y: 0.9, z: (ort.z + this.ball.pos.z) / 2 };
+      ziel = { x: (ort.x + this.ball.pos.x) / 2, y: 0.8, z: (ort.z + this.ball.pos.z) / 2 };
     } else {
-      ziel = { ...this.ball.pos };
+      ziel = { x: this.ball.pos.x, y: Math.min(this.ball.pos.y, 3), z: Math.max(this.ball.pos.z, 2) };
     }
-    // Nicht zu steil nach oben schauen (sonst sieht man nur Himmel): höchstens etwa 18°
-    const weg = Math.hypot(ziel.x - auge.x, ziel.z - auge.z);
-    ziel.y = Math.min(ziel.y, auge.y + weg * 0.32);
-    if (!this.blickZiel || weich >= 1) this.blickZiel = ziel;
-    else {
-      this.blickZiel.x += (ziel.x - this.blickZiel.x) * weich;
-      this.blickZiel.y += (ziel.y - this.blickZiel.y) * weich;
-      this.blickZiel.z += (ziel.z - this.blickZiel.z) * weich;
-    }
-    this.kamera.torwartAugen(auge, this.blickZiel, width, height);
+    if (!this.blickZiel || weich >= 1) this.blickZiel = { ...ziel };
+    else for (const k of ['x', 'y', 'z']) this.blickZiel[k] += (ziel[k] - this.blickZiel[k]) * weich;
+
+    // Richtung vom Torwart zum Ziel (waagrecht), Kamera dahinter
+    const dx = this.blickZiel.x - tw.x;
+    const dz = this.blickZiel.z - tw.z;
+    const l = Math.hypot(dx, dz) || 1;
+    const pos = { x: tw.x - (dx / l) * 3.6, y: 2.6, z: tw.z - (dz / l) * 3.6 };
+    const blick = { x: tw.x + (dx / l) * 14, y: 0.9, z: tw.z + (dz / l) * 14 };
+    this.kamera.hinterTorwart(pos, blick, width, height);
   }
 
   // Bildschirm-Rechts ist in der Welt links oder rechts? (Die Kamera schaut vom Tor aufs Feld.)
@@ -389,17 +390,20 @@ export class SpielSzene extends Phaser.Scene {
     if (this.knauf) this.knauf.x = this.schieberWert * 170;
   }
 
-  torwartSpringen() {
+  // art = 'hoch' (fliegende Parade) oder 'tief' (Hechten an den Boden)
+  torwartSpringen(art) {
     if (this.modus !== 'halten' || !this.torwart) return;
     const v = this.schieberWert;
     const richtung = Math.abs(v) < 0.15 ? 0 : Math.sign(v) * this.seitenVorzeichen();
-    this.torwart.springen(richtung);
-    this.tweens.add({ targets: this.springenKnopf, scale: 0.85, duration: 80, yoyo: true });
+    this.torwart.springen(richtung, art);
+    const knopf = art === 'hoch' ? this.hochKnopf : this.hechtKnopf;
+    this.tweens.add({ targets: knopf, scale: 0.85, duration: 80, yoyo: true });
   }
 
   steuerungZeigen(an) {
     this.schieber?.setVisible(an);
-    this.springenKnopf?.setVisible(an);
+    this.hochKnopf?.setVisible(an);
+    this.hechtKnopf?.setVisible(an);
   }
 
   grossAnzeigen(text) {
@@ -563,12 +567,19 @@ export class SpielSzene extends Phaser.Scene {
       if (z.id === this.schieberZeiger) this.schieberZeiger = null;
     });
 
-    this.springenKnopf = this.add.container(0, 0).setDepth(14).setVisible(false);
-    const knopf = this.add.circle(0, 0, 72, 0xe03131).setStrokeStyle(6, 0xffffff);
-    const knopfText = this.add.text(0, 0, 'SPRINGEN', { ...textStil(24) }).setOrigin(0.5);
-    const knopfFlaeche = this.add.zone(0, 0, 160, 160).setInteractive();
-    this.springenKnopf.add([knopf, knopfText, knopfFlaeche]);
-    knopfFlaeche.on('pointerdown', () => this.torwartSpringen());
+    // Zwei Knöpfe: HOCHSPRINGEN (fliegende Parade) und HECHTEN (flach an den Boden)
+    const knopfBauen = (text, symbol, farbe, art) => {
+      const k = this.add.container(0, 0).setDepth(14).setVisible(false);
+      const kreis = this.add.circle(0, 0, 62, farbe).setStrokeStyle(6, 0xffffff);
+      const zeichen = this.add.text(0, -16, symbol, { fontSize: '34px' }).setOrigin(0.5);
+      const beschriftung = this.add.text(0, 26, text, { ...textStil(text.length > 8 ? 14 : 19) }).setOrigin(0.5);
+      const flaeche = this.add.zone(0, 0, 140, 140).setInteractive();
+      k.add([kreis, zeichen, beschriftung, flaeche]);
+      flaeche.on('pointerdown', () => this.torwartSpringen(art));
+      return k;
+    };
+    this.hochKnopf = knopfBauen('HOCHSPRINGEN', '⬆️', 0x1c7ed6, 'hoch');
+    this.hechtKnopf = knopfBauen('HECHTEN', '⬇️', 0xe03131, 'tief');
 
     this.blende = this.add.rectangle(0, 0, 10, 10, 0x000000).setOrigin(0).setDepth(20).setAlpha(0);
     this.hudAnordnen();
@@ -589,7 +600,8 @@ export class SpielSzene extends Phaser.Scene {
     this.meldung.setPosition(width / 2, height * 0.55);
     this.blende.setSize(width, height);
     this.schieber.setPosition(250, height - 80);
-    this.springenKnopf.setPosition(width - 120, height - 120);
+    this.hochKnopf.setPosition(width - 250, height - 90);
+    this.hechtKnopf.setPosition(width - 95, height - 90);
   }
 
   hudAktualisieren() {

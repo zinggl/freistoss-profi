@@ -6,6 +6,7 @@ import { werkstattWiederOeffnenFallsNoetig } from '../werkstatt/werkstatt.js';
 import { zeichneRasen } from '../rasen.js';
 import { langDrueckenFuerWerkstatt } from '../langDruecken.js';
 import { szeneMerken, gemerkteSzene } from './szeneMerken.js';
+import { STUFEN } from '../schwierigkeit.js';
 
 let ersterStart = true;
 
@@ -43,6 +44,7 @@ export class StartSzene extends Phaser.Scene {
       this.baueKnopf('🧤', 'Torwart', 'nur Torwart'),
       this.baueKnopf('⚽🧤', 'Beides', 'abwechselnd'),
     ];
+    this.stufenWahl = this.baueStufenWahl();
 
     this.anordnen();
     this.scale.on('resize', this.anordnen, this);
@@ -60,6 +62,35 @@ export class StartSzene extends Phaser.Scene {
 
 
     werkstattWiederOeffnenFallsNoetig();
+  }
+
+  // Schwierigkeit schnell wählen: ◀ Stufe ▶
+  baueStufenWahl() {
+    const c = this.add.container(0, 0);
+    const schrift = { fontFamily: 'system-ui, -apple-system, sans-serif', fontStyle: '800', color: '#ffffff' };
+    const hg = this.add.graphics();
+    hg.fillStyle(0x000000, 0.45).fillRoundedRect(-300, -38, 600, 76, 38);
+    const name = this.add.text(0, 0, '', { ...schrift, fontSize: '32px' }).setOrigin(0.5);
+    const zeigen = () => {
+      const n = Math.max(0, STUFEN.indexOf(wert('schwierigkeit')));
+      const s = STUFEN[n];
+      name.setText(`Stufe ${n + 1}/${STUFEN.length}: ${s[0].toUpperCase() + s.slice(1)}`);
+    };
+    const pfeil = (zeichen, x, schritt) => {
+      const t = this.add.text(x, 0, zeichen, { ...schrift, fontSize: '40px', color: '#ffd43b' }).setOrigin(0.5);
+      const z = this.add.zone(x, 0, 90, 80).setInteractive();
+      z.on('pointerup', () => {
+        const n = Math.max(0, STUFEN.indexOf(wert('schwierigkeit')));
+        const neu = Math.min(STUFEN.length - 1, Math.max(0, n + schritt));
+        setzeWert('schwierigkeit', STUFEN[neu]); // wird gemerkt
+        zeigen();
+        this.tweens.add({ targets: t, scale: 1.3, duration: 90, yoyo: true });
+      });
+      return [t, z];
+    };
+    c.add([hg, name, ...pfeil('◀', -255, -1), ...pfeil('▶', 255, 1)]);
+    zeigen();
+    return c;
   }
 
   // Ein grosser Knopf: Symbol oben, Name unten. Tippen = diesen Modus spielen.
@@ -122,9 +153,10 @@ export class StartSzene extends Phaser.Scene {
   anordnen() {
     const { width, height } = this.scale;
     this.maleRasen();
-    this.logo.setPosition(width / 2, height * 0.3);
-    this.hinweis.setPosition(width / 2, height * 0.56);
-    this.knoepfe.forEach((k, i) => k.setPosition(width / 2 + (i - 1) * 280, height * 0.77));
+    this.logo.setPosition(width / 2, height * 0.25);
+    this.hinweis.setPosition(width / 2, height * 0.47);
+    this.knoepfe.forEach((k, i) => k.setPosition(width / 2 + (i - 1) * 280, height * 0.65));
+    this.stufenWahl.setPosition(width / 2, height * 0.89);
   }
 
   maleRasen() {

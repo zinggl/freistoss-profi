@@ -43,11 +43,13 @@ export function baueTor(szene) {
   // Dach (schräg)
   const dach = flaeche(szene, [V(-b, h, 0), V(b, h, 0), V(b, hinten, -t), V(-b, hinten, -t)], netz(2 * b, t));
   // Seiten
-  for (const s of [-b, b]) {
-    flaeche(szene, [V(s, 0, 0), V(s, 0, -t), V(s, hinten, -t), V(s, h, 0)], netz(t, h));
-  }
-  // In der Torwart-Sicht (Kamera im Tor) stören Dach und Rückwand – darum ein- und ausschaltbar
-  return { innenSicht(an) { dach.visible = !an; rueckwand.visible = !an; } };
+  const seiten = [-b, b].map((s) => flaeche(szene, [V(s, 0, 0), V(s, 0, -t), V(s, hinten, -t), V(s, h, 0)], netz(t, h)));
+  // Im Torwart-Modus (Kamera hinter dem Tor) wird das ganze Netz ausgeblendet
+  return {
+    innenSicht(an) {
+      for (const n of [dach, rueckwand, ...seiten]) n.visible = !an;
+    },
+  };
 }
 
 function flaeche(szene, [a, b, c, d], material) {

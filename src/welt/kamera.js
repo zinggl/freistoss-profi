@@ -44,6 +44,18 @@ export class Kamera {
     this.cy = hoehe * 0.4;
   }
 
+  // Hinter dem Torwart: Kamera etwas erhöht hinter der Torlinie (Netz ist ausgeblendet),
+  // folgt dem Torwart seitlich und schaut zum Schützen bzw. zum Ball.
+  hinterTorwart(pos, ziel, breite, hoehe) {
+    this.pos = { ...pos };
+    this.vor = norm(minus(ziel, this.pos));
+    this.rechts = norm(kreuz(this.vor, { x: 0, y: 1, z: 0 }));
+    this.oben = kreuz(this.rechts, this.vor);
+    this.f = hoehe * 0.95;
+    this.cx = breite / 2;
+    this.cy = hoehe * 0.42;
+  }
+
   // Durch die Augen des Torwarts: Kamera im Kopf, Blick auf ein Ziel (Schütze oder Ball)
   torwartAugen(auge, ziel, breite, hoehe) {
     this.pos = { ...auge };
