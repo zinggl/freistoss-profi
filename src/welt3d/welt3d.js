@@ -9,7 +9,8 @@ import { baueRasen } from './platz.js';
 import { baueStadion } from './stadion3d.js';
 import { baueTor } from './tor3d.js';
 import { Ball3D } from './ball3d.js';
-import { Figur3D, gelenkeAusAchse } from './figur3d.js';
+import { gelenkeAusAchse } from './figur3d.js';
+import { Mensch3D } from './mensch3d.js';
 import { wert } from '../werkstatt/werte.js';
 
 let welt = null;
@@ -85,7 +86,7 @@ class Welt3D {
     baueTor(szene);
     this.ball = new Ball3D(szene);
 
-    this.schuetze = new Figur3D(szene);
+    this.schuetze = new Mensch3D(szene);
     this.mauer = [];
     this.torwart = null;
 
@@ -142,11 +143,11 @@ class Welt3D {
   freistossAufbauen({ mauer, torwart, spieler }) {
     // Mauer: so viele Figuren wie Spieler
     while (this.mauer.length > mauer.spieler.length) this.mauer.pop().entfernen();
-    while (this.mauer.length < mauer.spieler.length) this.mauer.push(new Figur3D(this.szene));
+    while (this.mauer.length < mauer.spieler.length) this.mauer.push(new Mensch3D(this.szene));
     this.mauer.forEach((f, i) => f.aussehen({ trikot: wert('mauerFarbe'), hose: '#ffffff', stutzen: wert('mauerFarbe'), nummer: [4, 5, 6, 8, 3, 2][i % 6], haut: ['#e0ac69', '#c68642', '#8d5524', '#f1c27d'][i % 4] }));
 
     // Torwart
-    if (torwart && !this.torwart) this.torwart = new Figur3D(this.szene);
+    if (torwart && !this.torwart) this.torwart = new Mensch3D(this.szene);
     if (!torwart && this.torwart) {
       this.torwart.entfernen();
       this.torwart = null;
@@ -166,6 +167,7 @@ class Welt3D {
       nummer: spieler.nummer,
       haut: spieler.haut,
       haare: spieler.haare,
+      frisur: spieler.frisur ?? 'kurz',
     });
     this.ball.zuruecksetzen();
   }

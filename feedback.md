@@ -29,3 +29,5 @@ Nach jedem Test hier aufschreiben (oder diktieren): Was ist gut? Was nervt? Was 
 - 2026-11-08 · Ball soll wirklich genau zum Punkt am Strich-Ende → Zielhilfe verschiebt nichts mehr im Tor, keine Zufalls-Ungenauigkeit, Wind erst ab «schwer» und nur noch leicht (0.3). Gemessen: 0–14 cm genau
 - 2026-11-27 · Mehr Schwierigkeitsstufen → 7 Stufen: Anfänger, Leicht, Mittel, Schwer, Profi, Weltklasse, Legende
 - 2026-11-27 · Ball soll 1–2 mm neben dem Strich-Ende landen → neuer Regler «abweichungMm» (1.5 mm, zufällige Richtung, genaue Spieler weniger)
+- 2026-11-27 · Ball fliegt zu schnell → Schusskraft 10 (statt 15), +5 % pro Stufe
+- 2026-11-27 · Echt aussehen mit echten Menschen → Modul 8: 3D-Menschen von Quaternius (CC0) mit Skelett und aufgemaltem Trikot

@@ -135,7 +135,7 @@ export function gelenkeAusAchse(fuss, kopf, blickRoh, { armeHoch = false, haende
   let blick = new THREE.Vector3(blickRoh.x, blickRoh.y ?? 0, blickRoh.z);
   blick.addScaledVector(a, -blick.dot(a)).normalize();
   if (blick.lengthSq() < 0.01) blick = new THREE.Vector3(0, 0, 1);
-  const r = new THREE.Vector3().crossVectors(a, blick).normalize(); // «rechts» der Figur
+  const r = new THREE.Vector3().crossVectors(blick, a).normalize(); // «rechts» der Figur (ihre rechte Hand)
   const P = (hoch, seite, vor = 0) => f.clone().addScaledVector(a, hoch).addScaledVector(r, seite).addScaledVector(blick, vor);
   const j = { blick };
   for (const [s, sg] of [
