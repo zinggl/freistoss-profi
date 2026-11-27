@@ -21,6 +21,7 @@ export class Torwart {
     this.schussZeit = null;
     this.hecht = 0; // 0 = steht, 1 = voll gehechtet
     this.ziel = null;
+    this.pose = null;
   }
 
   // Der Schuss ist unterwegs: Wohin fliegt der Ball? (Er rechnet kurz voraus.)
@@ -39,37 +40,88 @@ export class Torwart {
     if (this.schussZeit === null) {
       // Vor dem Schuss: leicht tänzeln
       this.x = this.basisX + Math.sin(this.zeit * 2.2) * 0.25;
+      this.pose = null;
       return;
     }
     this.schussZeit += dt;
     if (!this.ziel || this.schussZeit < this.regeln.reaktion) return;
-    const dauer = 0.5 / this.regeln.tempo; // so lange dauert der Hechtsprung
-    this.hecht = Math.min(1, (this.schussZeit - this.regeln.reaktion) / dauer);
+    const b = this.schussZeit - this.regeln.reaktion; // so lange bewegt er sich schon
+    const D = 0.5 / this.regeln.tempo; // so lange dauert der Hechtsprung
+    this.hecht = Math.min(1, b / D);
+    this.pose = this.bewegung(b, D, dt);
+    this.x = this.pose.fussX ?? this.pose.mx;
+  }
+
+  // Der ganze Ablauf nach dem Schuss: Hechten → Fallen → Liegen → Aufstehen → zurück zur Mitte
+  // Eine Pose ist: Körpermitte (mx, my) und Winkel w (π/2 = aufrecht, 0 = liegt nach rechts).
+  bewegung(b, D, dt) {
+    const halbe = GROESSE / 2;
+    const dx = this.ziel.x - this.startX;
+    const richtung = Math.sign(dx) || 1;
+    const aufrecht = Math.PI / 2;
+
+    // Ball kommt direkt auf ihn zu: hochspringen und wieder auf den Füssen landen
+    if (Math.abs(dx) < 0.6 && this.ziel.y > 0.6) {
+      const gesamt = D + 0.35;
+      const s = Math.min(1, b / gesamt);
+      const hoch = 4 * s * (1 - s) * Math.max(0.15, this.ziel.y - 1.5); // Bogen hoch und wieder runter
+      return { mx: this.startX + dx * Math.min(1, b / D), my: halbe + hoch, w: aufrecht };
+    }
+
+    // 1. Hechtsprung: Körper kippt zur Seite, Hände Richtung Ball
+    const hechtPose = (t) => {
+      const e = 1 - Math.pow(1 - t, 2);
+      const mx = this.startX + (dx - richtung * 0.9) * e;
+      const my = 1.0 + (this.ziel.y - 1.0) * e * 0.85;
+      const w = aufrecht * (1 - e) + Math.atan2(this.ziel.y - my, dx) * e;
+      return { mx, my, w };
+    };
+    if (b < D) return hechtPose(b / D);
+    const ende = hechtPose(1);
+
+    // 2. Fallen: die Schwerkraft zieht ihn runter, er landet seitlich auf dem Rasen
+    const FALL = 0.32 + Math.max(0, ende.my - 1) * 0.15;
+    const liegeW = richtung > 0 ? 0.07 : Math.PI - 0.07;
+    const liegeY = 0.22;
+    const liegeX = ende.mx + richtung * 0.3;
+    if (b < D + FALL) {
+      const f = (b - D) / FALL;
+      return { mx: ende.mx + richtung * 0.3 * f, my: ende.my + (liegeY - ende.my) * f * f, w: ende.w + (liegeW - ende.w) * f };
+    }
+
+    // 3. Kurz liegen bleiben
+    const LIEGEN = 0.7;
+    const fussX = liegeX - Math.cos(liegeW) * halbe;
+    if (b < D + FALL + LIEGEN) return { mx: liegeX, my: liegeY, w: liegeW };
+
+    // 4. Aufstehen: um die Füsse herum wieder aufrichten
+    const AUF = 0.8;
+    const a = Math.min(1, (b - D - FALL - LIEGEN) / AUF);
+    const weich = a * a * (3 - 2 * a);
+    if (a < 1) {
+      const w = liegeW + (aufrecht - liegeW) * weich;
+      return { mx: fussX + Math.cos(w) * halbe, my: Math.max(liegeY, Math.sin(w) * halbe), w, fussX };
+    }
+
+    // 5. Wieder stehen und langsam zurück zur Tormitte gehen
+    this.zurueckX = this.zurueckX ?? fussX;
+    const schritt = Math.sign(this.basisX - this.zurueckX) * Math.min(Math.abs(this.basisX - this.zurueckX), 1.4 * dt);
+    this.zurueckX += schritt;
+    return { mx: this.zurueckX, my: halbe, w: aufrecht, fussX: this.zurueckX };
   }
 
   // Wo ist der Körper gerade? Eine Linie von den Füssen bis zu den Händen.
   koerper() {
-    if (!this.ziel || this.hecht === 0) {
+    if (!this.pose) {
       return { fuss: { x: this.x, y: 0 }, kopf: { x: this.x, y: GROESSE } };
     }
-    const t = 1 - Math.pow(1 - this.hecht, 2); // schnell los, dann langsamer
-    const dx = this.ziel.x - this.startX;
-    const kleinerSprung = Math.abs(dx) < 0.6 && this.ziel.y > 0.6; // Ball kommt auf ihn zu: nur Hände hoch
-    if (kleinerSprung) {
-      const x = this.startX + dx * t;
-      const hoch = Math.max(0, this.ziel.y - 1.6) * t;
-      return { fuss: { x, y: hoch }, kopf: { x, y: GROESSE + hoch } };
-    }
-    // Hechtsprung: Körper kippt zur Seite, Hände Richtung Ball
-    const mitteX = this.startX + (dx - Math.sign(dx) * 0.9) * t;
-    const mitteY = 1.0 + (this.ziel.y - 1.0) * t * 0.85;
-    const winkel = (Math.PI / 2) * (1 - t) + Math.atan2(this.ziel.y - mitteY, dx) * t;
-    const rx = Math.cos(winkel);
-    const ry = Math.sin(winkel);
+    const { mx, my, w } = this.pose;
     const halbe = GROESSE / 2;
+    const rx = Math.cos(w);
+    const ry = Math.sin(w);
     return {
-      fuss: { x: mitteX - rx * halbe, y: Math.max(0, mitteY - ry * halbe) },
-      kopf: { x: mitteX + rx * halbe, y: mitteY + ry * halbe },
+      fuss: { x: mx - rx * halbe, y: Math.max(0, my - ry * halbe) },
+      kopf: { x: mx + rx * halbe, y: Math.max(0.15, my + ry * halbe) },
     };
   }
 
