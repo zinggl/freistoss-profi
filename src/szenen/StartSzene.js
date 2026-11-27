@@ -1,7 +1,7 @@
 // Der Startbildschirm: Rasen, Logo mit Titel und «Tippen zum Starten».
 // Geheimtipp: 3 Sekunden aufs Logo drücken öffnet die Werkstatt.
 import Phaser from 'phaser';
-import { wert, beiAenderung } from '../werkstatt/werte.js';
+import { wert, setzeWert, beiAenderung } from '../werkstatt/werte.js';
 import { werkstattWiederOeffnenFallsNoetig } from '../werkstatt/werkstatt.js';
 import { zeichneRasen } from '../rasen.js';
 import { langDrueckenFuerWerkstatt } from '../langDruecken.js';
@@ -28,16 +28,21 @@ export class StartSzene extends Phaser.Scene {
     this.rasen = this.add.graphics();
     this.logo = this.baueLogo();
     this.hinweis = this.add
-      .text(0, 0, 'Tippen zum Starten', {
+      .text(0, 0, 'Was willst du spielen?', {
         fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: '40px',
+        fontSize: '34px',
+        fontStyle: '700',
         color: '#ffffff',
       })
       .setOrigin(0.5)
       .setShadow(0, 3, 'rgba(0,0,0,0.35)', 6);
 
-    // «Tippen zum Starten» pulsiert leicht
-    this.tweens.add({ targets: this.hinweis, alpha: 0.4, duration: 900, yoyo: true, repeat: -1 });
+    // Drei Knöpfe: nur schiessen, nur Torwart, beides abwechselnd
+    this.knoepfe = [
+      this.baueKnopf('⚽', 'Schiessen', 'nur schiessen'),
+      this.baueKnopf('🧤', 'Torwart', 'nur Torwart'),
+      this.baueKnopf('⚽🧤', 'Beides', 'abwechselnd'),
+    ];
 
     this.anordnen();
     this.scale.on('resize', this.anordnen, this);
@@ -53,14 +58,30 @@ export class StartSzene extends Phaser.Scene {
 
     langDrueckenFuerWerkstatt(this, this.logoFlaeche, this.ring, { radius: 60 });
 
-    // Irgendwo tippen (nicht aufs Logo) startet das Spiel
-    this.input.on('pointerup', (zeiger, getroffen) => {
-      if (getroffen.includes(this.logoFlaeche)) return;
-      if (document.querySelector('.werkstatt')) return;
-      this.scene.start('Spiel');
-    });
 
     werkstattWiederOeffnenFallsNoetig();
+  }
+
+  // Ein grosser Knopf: Symbol oben, Name unten. Tippen = diesen Modus spielen.
+  baueKnopf(symbol, name, modus) {
+    const k = this.add.container(0, 0);
+    const aktiv = wert('spielModus') === modus;
+    const hg = this.add.graphics();
+    hg.fillStyle(aktiv ? 0xffd43b : 0x000000, aktiv ? 1 : 0.45).fillRoundedRect(-120, -80, 240, 160, 26);
+    hg.lineStyle(5, 0xffffff, 0.9).strokeRoundedRect(-120, -80, 240, 160, 26);
+    const s = this.add.text(0, -24, symbol, { fontSize: '58px' }).setOrigin(0.5);
+    const t = this.add
+      .text(0, 46, name, { fontFamily: 'system-ui, -apple-system, sans-serif', fontSize: '32px', fontStyle: '800', color: aktiv ? '#1a1a1a' : '#ffffff' })
+      .setOrigin(0.5);
+    const flaeche = this.add.zone(0, 0, 240, 160).setInteractive();
+    k.add([hg, s, t, flaeche]);
+    flaeche.on('pointerdown', () => this.tweens.add({ targets: k, scale: 0.92, duration: 80, yoyo: true }));
+    flaeche.on('pointerup', () => {
+      if (document.querySelector('.werkstatt')) return;
+      setzeWert('spielModus', modus); // wird gemerkt
+      this.scene.start('Spiel');
+    });
+    return k;
   }
 
   baueLogo() {
@@ -101,8 +122,9 @@ export class StartSzene extends Phaser.Scene {
   anordnen() {
     const { width, height } = this.scale;
     this.maleRasen();
-    this.logo.setPosition(width / 2, height * 0.42);
-    this.hinweis.setPosition(width / 2, height * 0.8);
+    this.logo.setPosition(width / 2, height * 0.3);
+    this.hinweis.setPosition(width / 2, height * 0.56);
+    this.knoepfe.forEach((k, i) => k.setPosition(width / 2 + (i - 1) * 280, height * 0.77));
   }
 
   maleRasen() {
